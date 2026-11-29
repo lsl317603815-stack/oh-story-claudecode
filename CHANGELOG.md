@@ -29,6 +29,7 @@ skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的�
 
 - 检查脚本随文档拆分改读对应文件，断言没有删除或放宽；`check-story-setup-deployment.sh`、`check-codex-adapter.sh`、`check-zcode-adapter.sh`、`check-trae-runtime-routing.sh`、`check-current-skill-contracts.py` 会同时读 SKILL.md 与它指向的 `agent-hosts.md`。
 - `check-release-contract-bumps.py` 把 `deploy-*.md` 等部署文档计入 `setup_skill_version` 轴。
+- `check-claude-adapter.sh` 的真实 CLI 检查只比对本市场的插件：新版 Claude Code 会在 `plugin list` 里列出自带的 `cc-plugin-*@builtin`，原来的精确比对因此失败；其他市场的插件仍然报错。
 - `RELEASING.md` 的推送与回读命令改用 `origin`（远端早已从 `fork` 改名）。
 - `generate-antigravity-agents.mjs` 必须带 `--dest`。原来不带时会写进 skill 包自己的 `references/antigravity/agents/`，让从该检出打的包变脏；部署文档里的命令一直带着 `--dest`，不受影响。
 

@@ -132,15 +132,22 @@ installed = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 marketplace = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 expected_count = int(sys.argv[3])
 expected = {f'{item["name"]}@oh-story-skills' for item in marketplace["plugins"]}
-found = {item.get("id") for item in installed}
-if len(installed) != expected_count or found != expected:
+# Newer Claude Code CLIs also list their own `cc-plugin-*@builtin` plugins.
+# Compare only this marketplace's entries; anything else must be built in.
+ours = [item for item in installed if str(item.get("id", "")).endswith("@oh-story-skills")]
+others = sorted(str(item.get("id")) for item in installed if item not in ours)
+stray = [plugin_id for plugin_id in others if not plugin_id.endswith("@builtin")]
+if stray:
+    raise SystemExit(f"FAIL: isolated Claude config has plugins from another marketplace: {stray}")
+found = {item.get("id") for item in ours}
+if len(ours) != expected_count or found != expected:
     raise SystemExit(f"FAIL: installed Claude plugins mismatch; expected={sorted(expected)}, found={sorted(found)}")
-for item in installed:
+for item in ours:
     name = item["id"].split("@", 1)[0]
     skill = Path(item["installPath"]) / "skills" / name / "SKILL.md"
     if not skill.is_file():
         raise SystemExit(f"FAIL: installed Claude plugin omitted {skill}")
-print(f"  OK isolated Claude marketplace installed all {len(installed)} skill plugins")
+print(f"  OK isolated Claude marketplace installed all {len(ours)} skill plugins")
 PY
 fi
 
