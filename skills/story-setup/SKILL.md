@@ -1,7 +1,7 @@
 ---
 name: story-setup
 version: 1.11.0
-description: "网文写作工具集基础设施部署。为 Claude Code / OpenCode / Codex / Google Antigravity / ZCode / TRAE Code / WorkBuddy / CodeBuddy Code / OpenClaw / Reasonix 提供内置适配；Web AI / 通用 Agent 可走 skills + AGENTS.md 文件模式。触发方式：/story-setup、$story-setup、「准备写书」「帮我搭一下环境」「配置写作项目」。"
+description: "网文写作工具集的项目部署：为 Claude Code、Codex、OpenCode 等十种宿主部署 skills、agents、hooks 和项目指令，也负责升级已部署项目和增减宿主。触发方式：/story-setup、$story-setup、「准备写书」「搭一下写作环境」「升级写作助手」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story-setup：网文写作工具集基础设施部署

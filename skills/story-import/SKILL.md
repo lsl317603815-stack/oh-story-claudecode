@@ -1,7 +1,7 @@
 ---
 name: story-import
 version: 1.0.0
-description: "逆向导入已有小说。将已写好的小说（半成品或完本）反向解析为标准项目目录结构，兼容 story-long-write / story-short-write 后续写作流程；内部复用 story-long-analyze / story-short-analyze 的拆解管道，按篇幅自动分流。触发方式：/story-import、「导入小说」「反向解析」「导入」「把我的书导进来」。"
+description: "逆向导入已有小说：把写好的半成品或完本解析成标准项目目录，之后用长篇或短篇写作流程接着写。触发方式：/story-import、「导入小说」「把我的书导进来」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story-import：逆向导入已有小说
@@ -584,7 +584,7 @@ name: {角色名}
 
 | 场景 | 说明 |
 |------|---------|
-| 长篇项目结构规范 | 参见 story-long-write（Phase 4 项目文件结构） |
+| 长篇项目结构规范 | 参见 story-long-write 的「项目文件」参考 |
 | 短篇项目结构规范 | 参见 story-short-write（Phase 3 项目结构） |
 | 环境部署 | 部署模板由 `/story-setup` 提供，story-import 不负责部署 |
 

@@ -1,6 +1,6 @@
 ---
 name: story
-description: "网络小说工具箱主入口。根据用户需求自动路由到扫榜、拆文、写作、去AI味、封面、导入与审查 skill，并可启动本地 Dashboard 浏览拆文库和写作项目。触发方式：/story、$story、/story dashboard、$story dashboard、/网文、「我想写小说」「帮我写书」「写网文」「英文小说」「中文改英文」「native 化」「海外发行」「打开工作台」「检查更新」。"
+description: "网文工具箱入口：说不清该用哪个 skill 时由它分流到扫榜、拆文、写作、去 AI 味、审查、封面、导入、发布等；也负责本地 Dashboard、切换书目和检查更新。触发方式：/story、$story、/story dashboard、$story dashboard、/网文、「我想写小说」「英文小说」「打开工作台」「切书」「检查更新」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story：网文工具箱路由
@@ -16,6 +16,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 | 英文/海外写作 | 英文小说、英文短故事、英语连载、中文小说改英文、中文改英文、native 化、海外平台、海外发行 | **优先** `/story-globalize`；缺失时按下方语言门停止 |
 | 写长篇 | 讨论长篇结构、规划剧情、开书、写大纲、补细纲、长篇、连载 | `/story-long-write` |
 | 作者/货架文风蒸馏 | 作者文风蒸馏、货架文风蒸馏、切换写作方法、A分支、B分支 | `/story-long-write` 的文风蒸馏流程；默认只处理方法产物，不写正文 |
+| 分支推演 | 分支推演、路线比较、推演几个走向、这几条路哪条更好（对象是长篇总纲、卷纲、剧情单元或细纲） | `/story-long-write` 的分支推演流程；停在选择报告，作者选定后才改正式大纲。只说「多线剧情」而没要比较互斥走向时，按同一正史里的多条线走「写长篇」 |
 | 写短篇 | 短篇、盐言、一万字 | `/story-short-write` |
 | 长篇拆文 | 拆文、分析这本书、黄金三章、灵感库、跨书灵感聚合 | `/story-long-analyze` |
 | 短篇拆文 | 拆短篇、分析这个故事 | `/story-short-analyze` |
@@ -23,6 +24,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 | 选题决策 | 写什么能爆、帮我选题、选题方向 | 长篇 `/story-long-scan`，短篇 `/story-short-scan`；没说篇幅先问一句 |
 | 短篇扫榜 | 短篇排行、知乎盐言排行 | `/story-short-scan` |
 | 去 AI 味 | 去 AI 味、太 AI、去味 | `/story-deslop` |
+| 保留声线的去味 | 保留我的声线、不要磨平、只检查改过的句子、别把人物都改成一个声音 | `/story-deslop`；默认 `minimal + in-place`，作者明确授权才扩大改写范围 |
 | 审查稿件 | 审查、审稿、帮我审一下、一致性检查、看看有没有问题 | `/story-review` |
 | 读者视角审读 | 读者审读、读者视角、多读者、读者团、读者怎么看这章 | `/story-review reader` |
 | 封面 | 封面、封面图 | `/story-cover` |
@@ -162,17 +164,3 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
    - 有新版或当前版本未知 → 列出 当前 vA（未知则写「未知」）→ 最新 vB + [Releases](https://github.com/lsl317603815-stack/oh-story-claudecode/releases)/[CHANGELOG](https://github.com/lsl317603815-stack/oh-story-claudecode/blob/main/CHANGELOG.md)（能拿到 release notes 就附本次要点），再用当前平台交互能力问「现在更新吗？」（Claude 可用 `AskUserQuestion`；TRAE Code 直接在主会话提问并等待回复）：
      - 选更新 → 跑 `npx skills add https://github.com/lsl317603815-stack/oh-story-claudecode/releases/latest/download/oh-story-release.zip -y -g`（`-g` 全局，去掉则只更当前目录）。这是唯一正式自动更新入口，不得改用裸仓库或浮动 `main`；完成后提示：已部署过的项目在项目根重跑 `/story-setup`（Codex 中用 `$story-setup`）同步 hooks/agents/references，并**新开一个会话**让 agents 重新注册。
      - 选先不 → 不动，告知随时可再来。
-
----
-
-## 分支推演路由
-
-用户提到“分支推演”“路线比较”“推演几个走向”“这几条路哪条更好”，并且对象是长篇总纲、卷纲、剧情单元或细纲时，路由到 `story-long-write` 的“分支推演”流程。不要路由为普通头脑风暴，也不要自动选择推荐方案或直接改正式大纲。
-
-用户说“多线剧情”但没有要求比较互斥未来时，仍按同一正史中的主线、感情线、阵营线和伏笔线处理，不启动分支推演。
-
----
-
-## 作者声线保护路由
-
-用户要求“保留我的声线”“不要磨平”“只检查改过的句子”“别把人物都改成一个声音”时，路由到 `story-deslop` v1.1 的保护账本和改后审计流程。默认使用 `minimal + in-place`，除非用户明确授权扩大改写范围。

@@ -1,7 +1,7 @@
 ---
 name: story-deslop
 version: 1.4.0
-description: "网文去AI味。检测并清除文本中的AI写作痕迹，同时保护剧情事实、伏笔、人物声线和作者手迹。触发方式：/story-deslop、/去AI味、「去AI味」「这篇太AI了」「网文去AI味」「保留我的声线」「只检查改过的句子」。"
+description: "网文去 AI 味：检测并改掉正文里的 AI 写作痕迹，同时保住剧情事实、伏笔、人物声线和作者手迹；也可以只检测不改。触发方式：/story-deslop、/去AI味、「这篇太AI了」「检查有没有AI味」「保留我的声线」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story-deslop：网文去AI味

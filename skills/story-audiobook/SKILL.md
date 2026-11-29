@@ -1,7 +1,7 @@
 ---
 name: story-audiobook
 version: 1.0.0
-description: "把已定稿的小说章节做成多角色有声书：按角色卡选角、试音并锁定音色，把正文逐字切成有声稿并标注说话人和表演指示，经火山方舟 Agent Plan 的豆包语音合成 2.0 逐句合成，拼成 mp3 和字幕。触发方式：/story-audiobook、/有声书、「生成有声书」「做本章有声书」「给角色选音色」「试音」「改有声稿」「重新合成第几句」。不负责写正文、不做平台发布。"
+description: "把已定稿的小说章节做成多角色有声书：选角试音并锁定音色，把正文切成带说话人的有声稿，逐句合成后拼成 mp3 和字幕。触发方式：/story-audiobook、/有声书、「做本章有声书」「给角色选音色」「重新合成第几句」。不写正文、不做平台发布。"
 metadata: {"openclaw":{"requires":{"env":["ARK_AGENT_PLAN_API_KEY"],"bins":["python3","ffmpeg"]},"primaryEnv":"ARK_AGENT_PLAN_API_KEY","source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 

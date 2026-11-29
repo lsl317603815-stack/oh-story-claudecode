@@ -1,7 +1,7 @@
 ---
 name: story-review
 version: 1.2.0
-description: "多视角对抗式审查。full/lean 模式在已部署 reviewer agents 时并行 spawn；缺失/异常 agents 或 spawn 失败时自动降级 solo，参考文件不可读时使用内置 rubric fallback。触发方式：/story-review、/审查、「审查一下」「帮我审一下」；读者视角审读用 /story-review reader、/读者审读、「读者审读」「读者视角」「多读者」「读者团」。"
+description: "小说稿件多视角审查：从结构、角色、文字自然度和设定一致性找问题并给修改建议，只审不改；另有读者视角审读（读感与追读分）。触发方式：/story-review、/审查、「审一下这一章」；读者审读用 /story-review reader、/读者审读、「读者团」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story-review：多视角对抗式审查

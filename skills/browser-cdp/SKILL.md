@@ -1,6 +1,6 @@
 ---
 name: browser-cdp
-description: "Use this skill when you need to control a Chrome browser via CDP (Chrome DevTools Protocol) to reuse existing login sessions. Covers: launching Chrome in debug mode, opening URLs, waiting for page load, evaluating JavaScript, taking snapshots, and extracting auth tokens. Trigger phrases: browser automation, CDP, agent-browser, 浏览器操作, 操作浏览器, Chrome CDP, 复用登录态, extract token from browser."
+description: "用 CDP 连接本机 Chrome 并复用其登录态，供扫榜、拆文取原文、查资料等需要登录的网页操作使用。触发方式：/browser-cdp、「复用登录态」「登录失效了重连」。"
 metadata: {"openclaw":{"requires":{"bins":["agent-browser"]},"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # Browser CDP 操作工具

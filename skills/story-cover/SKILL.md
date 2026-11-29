@@ -1,7 +1,7 @@
 ---
 name: story-cover
 version: 1.0.0
-description: "小说封面生成与提示词设计。根据书名、作者名自动分析题材风格，构建封面提示词；用户只要提示词时不生图，要求封面图时调用 GPT-Image-2 生成含标题和署名的专业级网文封面（Codex CLI 优先使用内置 ImageGen，无需单独 API Key）。触发方式：/story-cover、/封面、「帮我做个封面」「生成封面图」「封面提示词」「做个小说封面」「封面设计」。"
+description: "小说封面：按书名、作者名和题材设计封面提示词；要封面图时生成带标题和署名的网文封面，只要提示词时不生图。触发方式：/story-cover、/封面、「做个小说封面」「封面提示词」。"
 metadata: {"openclaw":{"requires":{"env":["GPT_IMAGE_API_KEY"],"bins":["curl","jq","base64"]},"primaryEnv":"GPT_IMAGE_API_KEY","source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
 # story-cover：小说封面生成
