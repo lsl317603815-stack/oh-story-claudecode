@@ -12,9 +12,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 ---
 
-> Agent 兼容性：先识别当前运行时，只检查对应的项目定义：Claude Code 为 `.claude/agents/{agent}.md`，OpenCode 为 `.opencode/agents/{agent}.md`，TRAE Code 为 `.trae/agents/{agent}.md`，WorkBuddy（CodeBuddy Code）项目模式为 `.codebuddy/agents/{agent}.md`，Codex 为 `.codex/agents/{agent}.toml`；运行时无法识别时才按上述顺序探测。TRAE Code 使用内置 `Agent` 智能体选择同名 subagent，并把下文 prompt 作为任务正文，不把 Claude 的 `subagent_type` 参数原样传给 TRAE；WorkBuddy 项目模式使用内置 `Agent` 与原始 `subagent_type: "{agent}"`。WorkBuddy plugin-only 模式只有在当前 Agent registry 真实返回 `oh-story:{agent}` 时才使用该精确命名空间值，不从 plugin manifest 或磁盘文件推测已注册；未返回则按 solo/direct fallback。Codex 原生子代理优先使用同名 `agent_type`，Claude 兼容面保留 `subagent_type`；OpenCode 按当前版本实际暴露的工具传参（2.x 为 `subagent` 工具的 `agent` 参数，旧版为 `subagent_type`）。当前运行时未暴露对应 Agent registry/tool 或 Codex 返回 `unknown agent_type` 时，必须降级为 solo/direct：主会话自己写正文、去味是短篇常态，不必报；只有作者明确要交给写作助手而对应角色或工具不可用时，一句白话告诉作者「这次由我直接写/改」，`Fallback: project custom agents unavailable -> solo` 原文只进汇报最后一行「技术备注：」。ZCode 查当前已启用的 oh-story 插件注册的同名角色，用 `Agent` 工具按其实际 schema 派发，不要求 `.zcode/agents/`；角色缺失、调用失败或返回 unknown agent 时才降级，并提示先启用/更新 ZCode 插件；其他运行时不得因项目里并存 `.zcode/` 或其他端的 agent 目录而误判。下文 `Agent(subagent_type: "{agent}", ...)` 示例在 WorkBuddy plugin-only 模式中必须把 `{agent}` 替换为 registry 实际返回的 `oh-story:{agent}`。
->
-> Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时用一句白话提示作者「写作助手是旧版（或比本工具包新），运行 `/story-setup` 后新开会话」，`Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 原文写进技术备注行；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，`Fallback: ... -> solo` 同样只进技术备注行。
+> Agent 兼容性：要派发专业子代理时先读 [references/agent-hosts.md](references/agent-hosts.md)，按当前宿主那一行检查定义并派发。主会话自己写正文、去味是短篇常态，不必报；只有作者明确要交给写作助手而对应角色或工具不可用时，一句白话告诉作者「这次由我直接写/改」。版本 Notice 与 Fallback 原文只进汇报最后一行「技术备注：」。
 
 **面向作者的汇报**：构思汇报、交付说明和停下提问只讲故事本身（写了什么、发生了什么、字数）、要作者拍板的事（一句白话问题＋选项＋推荐默认）和下一步怎么说。脚本名、参数名、检测器类别名和内部清单名不进汇报；自查结果一句白话带过，如「语言和格式都过了，字数在你要的范围里」。机器行只放最后一行「技术备注：」。
 
@@ -141,7 +139,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 #### Agent 调用：story-architect
 
-构思阶段，如果当前运行时已部署 story-architect（TRAE Code `.trae/agents/story-architect.md`、WorkBuddy 项目模式 `.codebuddy/agents/story-architect.md`；其他端按顶部映射），可调用它辅助框架设计。TRAE Code 只用内置 `Agent` 按 `.trae/agents/story-architect.md` 的名称选择同名 Subagent，把 `项目目录：{dir}\n任务类型：短篇构思\n查询参数：{情绪目标+题材方向}` 作为任务正文，不传 Claude 的 `subagent_type`；WorkBuddy 项目模式 spawn `Agent(subagent_type: "story-architect", prompt: ...)`，plugin-only 仅在 Agent registry 真实返回 `oh-story:story-architect` 时用该精确值。如 agent 不可用，由主线程直接执行。
+构思阶段，如果当前宿主的 `story-architect` 可用（按顶部「Agent 兼容性」），可调用它辅助框架设计，任务正文为 `项目目录：{dir}\n任务类型：短篇构思\n查询参数：{情绪目标+题材方向}`。如 agent 不可用，由主线程直接执行。
 
 帮用户确定短篇的核心框架：
 
@@ -190,7 +188,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 #### Agent 调用：character-designer
 
-设计任务完成后，如果当前运行时已部署 character-designer（TRAE Code `.trae/agents/character-designer.md`、WorkBuddy 项目模式 `.codebuddy/agents/character-designer.md`；其他端按顶部映射），可调用它辅助角色设定和语言风格档案。TRAE Code 只用内置 `Agent` 按 `.trae/agents/character-designer.md` 的名称选择同名 Subagent，把 `项目目录：{dir}\n任务类型：角色设定\n查询参数：{人设速写+关系}` 作为任务正文，不传 `subagent_type`；WorkBuddy 项目模式 spawn `Agent(subagent_type: "character-designer", prompt: ...)`，plugin-only 仅在 Agent registry 真实返回 `oh-story:character-designer` 时用该精确值。如 agent 不可用，由主线程直接执行。
+设计任务完成后，如果当前宿主的 `character-designer` 可用（按顶部「Agent 兼容性」），可调用它辅助角色设定和语言风格档案，任务正文为 `项目目录：{dir}\n任务类型：角色设定\n查询参数：{人设速写+关系}`。如 agent 不可用，由主线程直接执行。
 
 ---
 
@@ -240,7 +238,7 @@ node {skill 根}/scripts/check-delivery-contract.js --json --min-chars {下限} 
 - 每批写完后更新“已写小节摘要”（3-5 条：已揭示信息、情绪位置、未回收伏笔、下一批衔接句）。
 - 下一批先读该摘要和 `正文.md` 尾部 300-500 字再续写。
 - 只有用户明确要求子代理、主会话上下文不足，或需要隔离试写时，才检查 narrative-writer agent（查找顺序见顶部）。
-- 如可用，TRAE Code 只用内置 `Agent` 按 `.trae/agents/narrative-writer.md` 的名称选择同名 Subagent，把 prompt 作为任务正文，不传 Claude 的 `subagent_type`；WorkBuddy 项目模式验证 `.codebuddy/agents/narrative-writer.md` 后 spawn `Agent(subagent_type: "narrative-writer", prompt: ...)`，plugin-only 仅在 Agent registry 真实返回 `oh-story:narrative-writer` 时用该精确值。只传项目目录、输出文件、情绪目标、题材风格包、小节大纲、角色、主/副对标召回摘要、格式硬约束、写作硬约束、已锁定的交付参数和 `language=zh` 中文正文契约，并写明检查分工：本批只做内容覆盖与格式自检，完整语义去味由 Phase 4 负责，最终文件扫描与交付验收由主会话负责。
+- 如可用，按顶部「Agent 兼容性」派发 `narrative-writer`。只传项目目录、输出文件、情绪目标、题材风格包、小节大纲、角色、主/副对标召回摘要、格式硬约束、写作硬约束、已锁定的交付参数和 `language=zh` 中文正文契约，并写明检查分工：本批只做内容覆盖与格式自检，完整语义去味由 Phase 4 负责，最终文件扫描与交付验收由主会话负责。
 - 不把本 skill 整段规则塞进 prompt；细节以已加载的 `short-format.md`、题材包和 `short-craft.md` 为准。
 - 无论谁写，写入 `正文.md` 前都按同一格式规范重排，保证主会话与子代理输出一致。
 
@@ -370,7 +368,7 @@ node {skill 根}/scripts/check-delivery-contract.js --json --min-chars {下限} 
 
 #### Agent 调用：narrative-writer（去AI味）+ consistency-checker
 
-精修阶段，如果当前运行时已部署对应 agent，可调用它们。TRAE Code 只由内置 `Agent` 智能体分别按 `.trae/agents/narrative-writer.md` 与 `.trae/agents/consistency-checker.md` 的名称选择同名 Subagent，把下列 prompt 作为任务正文，不传 `subagent_type`；WorkBuddy 项目模式先验证 `.codebuddy/agents/narrative-writer.md` 与 `.codebuddy/agents/consistency-checker.md`，再用内置 `Agent` 传原始 `subagent_type`；plugin-only 仅在 Agent registry 真实返回 `oh-story:narrative-writer` / `oh-story:consistency-checker` 时使用对应精确值：
+精修阶段，如果当前宿主的 `narrative-writer` 与 `consistency-checker` 可用（按顶部「Agent 兼容性」），可调用它们，任务正文如下：
 - **narrative-writer 任务**：prompt 为 `项目目录：{dir}\n任务描述：去AI味+格式检查\n检查分工：你负责本次语义去味及原定自检；最终文件扫描与交付验收由主会话对落盘文件执行，不在子代理内重复\n检查范围：{正文文件}\n作者偏好：{作者记忆 prose_style 查询的 lines；无则写无}\n语言契约：language=zh；未授权外语必须改回中文；只保留机械识别的非叙事结构，或用户单独确认后在 .deslop-whitelist 精确登记的外语；HTML 标记必须清零\n删除优先：每条 AI 味项先判能否删除——删后不丢伏笔/钩子/角色/情节/必要信息的直接删，会丢才润色（删除受比例上限与字数下限约束，跌破下限改降AI重写）\n必须检查：先否定再肯定的翻转句式，发现后直接改成后项或动作细节；检查像/好像/仿佛/如同等比喻是否成片堆叠，确属堆叠时只留最有功能的少数比喻，其余回到具体画面；检查是否连续使用头皮发紧/眼皮一跳/心口一沉/胃里翻涌等精致戏剧反应，能写普通动作/普通感觉就写普通动作/普通感觉；已有手机/聊天记录/公告/账单/病历/证据截图等信息，保留为角色看到或处理的场内载体，不改成叙述者解释；任务卡点只在角色本来有要办的事且能加重情绪/证据/关系/反转时使用，不为自然感补流程` — 执行去AI味（7 Gate）、中文语言门和格式合规检查
 - **consistency-checker 任务**：prompt 为 `项目目录：{dir}\n检查范围：{正文文件}\n检查类型：事实冲突+伏笔断线+角色属性不一致` — 执行一致性检查
 

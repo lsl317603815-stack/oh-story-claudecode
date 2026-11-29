@@ -12,9 +12,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 ---
 
-> Agent 兼容性：先识别当前运行时，只检查对应的项目定义：Claude Code 为 `.claude/agents/{agent}.md`，OpenCode 为 `.opencode/agents/{agent}.md`，TRAE Code 为 `.trae/agents/{agent}.md`，WorkBuddy（CodeBuddy Code）项目模式为 `.codebuddy/agents/{agent}.md`，Codex 为 `.codex/agents/{agent}.toml`；运行时无法识别时才按上述顺序探测。TRAE Code 使用内置 `Agent` 智能体选择同名 subagent，并把下文 prompt 作为任务正文，不把 Claude 的 `subagent_type` 参数原样传给 TRAE；WorkBuddy 项目模式使用内置 `Agent` 与原始 `subagent_type: "{agent}"`。WorkBuddy plugin-only 模式只有在当前 Agent registry 真实返回 `oh-story:{agent}` 时才使用该精确命名空间值，不从 plugin manifest 或磁盘文件推测已注册；未返回则按 solo/direct fallback。Codex 原生子代理优先使用同名 `agent_type`，Claude/OpenCode 兼容面保留 `subagent_type`。当前运行时未暴露对应 Agent registry/tool 或 Codex 返回 `unknown agent_type` 时，必须降级为 solo/direct，并报告 `Fallback: project custom agents unavailable -> solo`。ZCode 查当前已启用的 oh-story 插件注册的同名角色，用 `Agent` 工具按其实际 schema 派发，不要求 `.zcode/agents/`；角色缺失、调用失败或返回 unknown agent 时才降级，并提示先启用/更新 ZCode 插件；其他运行时不得因项目里并存 `.zcode/` 而误判。
->
-> Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时报告 `Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 并提示重新运行 `/story-setup` 后新开会话；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，报告 `Fallback: ... -> solo`。
+> Agent 兼容性：要派发专业子代理时先读 [references/agent-hosts.md](references/agent-hosts.md)，按当前宿主那一行检查定义并派发；派发不了就由主会话直接做（solo/direct）并报告 Fallback。
 
 ## 核心原则
 
@@ -103,8 +101,8 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 在进入 Phase 2 之前，先检测项目是否已部署 story-setup 基础设施：
 
 - 先读取 `.story-deployed` 并执行顶部 Spawn 版本提示。版本不一致只产生 Notice，**不得阻断下一步的当前运行时可用性检查**，也不得仅凭“旧版”字样拒绝实际可用的 agent。
-- 无论 `agents_version` 与本版是否一致，都按当前运行时检查 Phase 2 长篇并行 agent：Claude `.claude/agents/chapter-extractor.md`、OpenCode `.opencode/agents/chapter-extractor.md`、TRAE Code `.trae/agents/chapter-extractor.md`、WorkBuddy 项目模式 `.codebuddy/agents/chapter-extractor.md`、Codex `.codex/agents/chapter-extractor.toml`。TRAE Code 只用内置 `Agent` 按 `.trae/agents/chapter-extractor.md` 的名称选择同名 Subagent，把 Stage 2 prompt 作为任务正文，不传 Claude 的 `subagent_type`；WorkBuddy 项目模式用 `Agent(subagent_type: "chapter-extractor", prompt: ...)`，plugin-only 模式只在当前 registry 真实返回 `oh-story:chapter-extractor` 时使用该精确值，否则降级串行。
-- 当前运行时是 ZCode 时，`chapter-extractor` 由已启用的 oh-story 插件注册，项目里没有 `.zcode/agents/` 是预期状态，不要提示重复部署；插件角色缺失或调用失败时提示启用/更新 ZCode 插件，再以串行 solo/direct 进入分析并报告 fallback。多端 sentinel 的 `target_cli` 中仅并存 `zcode` 不得让 WorkBuddy 或其他运行时误降级。
+- 无论 `agents_version` 与本版是否一致，都按顶部「Agent 兼容性」检查当前运行时的 `chapter-extractor` 是否可用；不可用就降级串行。
+- 当前运行时是 ZCode 时不提示重复部署（角色由已启用的 oh-story 插件注册）；插件角色缺失或调用失败时提示启用/更新 ZCode 插件，再以串行 solo/direct 进入分析并报告 fallback。
 
 **当前运行时的 agent 定义/registry 实际不可用，且当前不是 ZCode 运行时时**，提示用户：部署标记缺失或版本无效/过期只附加顶部 Notice，不单独触发该降级提示。
 
@@ -532,7 +530,7 @@ name: {角色名}
 
 - 设置 `.active-book` 指向导入的书名/标题目录
 - 确认项目可以被对应写作 skill 识别（长篇 → story-long-write，短篇 → story-short-write）
-- 可选验证：如果当前运行时对应目录已部署 story-explorer agent（Claude `.claude/agents/story-explorer.md`、OpenCode `.opencode/agents/story-explorer.md`、TRAE Code `.trae/agents/story-explorer.md`、WorkBuddy 项目模式 `.codebuddy/agents/story-explorer.md`、Codex `.codex/agents/story-explorer.toml`），可调用同名 agent 交叉验证迁移数据完整性；TRAE Code 使用内置 `Agent` 选择 `story-explorer` 并传入 `项目目录：{dir}\n查询类型：progress\n查询参数：导入验证`，Claude/OpenCode 可使用等价 `subagent_type` 调用，Codex 使用 `agent_type`。WorkBuddy 项目模式用 `Agent(subagent_type: "story-explorer", ...)`；plugin-only 模式只在 registry 真实返回 `oh-story:story-explorer` 时使用该值。
+- 可选验证：当前宿主的 `story-explorer` 可用时（按顶部「Agent 兼容性」），可调用它交叉验证迁移数据完整性，任务正文为 `项目目录：{dir}\n查询类型：progress\n查询参数：导入验证`。
 
 > setup 环境检测已在 Phase 1「环境检测前置」完成，此处不再重复检测。
 

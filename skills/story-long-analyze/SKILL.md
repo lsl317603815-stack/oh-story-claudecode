@@ -12,9 +12,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 ---
 
-> Agent 兼容性：先识别当前运行时，只检查对应的项目定义：Claude Code 为 `.claude/agents/{agent}.md`，OpenCode 为 `.opencode/agents/{agent}.md`，TRAE Code 为 `.trae/agents/{agent}.md`，WorkBuddy（CodeBuddy Code）项目模式为 `.codebuddy/agents/{agent}.md`，Codex 为 `.codex/agents/{agent}.toml`；运行时无法识别时才按上述顺序探测。TRAE Code 使用内置 `Agent` 智能体按 `.trae/agents/{agent}.md` 的名称选择同名 Subagent，并把下文 prompt 作为任务正文，不把 Claude 的 `subagent_type` 参数原样传给 TRAE；WorkBuddy 项目模式使用内置 `Agent` 与原始 `subagent_type: "{agent}"`。WorkBuddy plugin-only 模式只有在当前 Agent registry 真实返回 `oh-story:{agent}` 时才使用该精确命名空间值，不从 plugin manifest 或磁盘文件推测已注册；未返回则按 solo/direct fallback。Codex 原生子代理优先使用同名 `agent_type`，Claude/OpenCode 兼容面保留 `subagent_type`。当前运行时未暴露对应 Agent registry/tool 或 Codex 返回 `unknown agent_type` 时，必须降级为 solo/direct，并报告 `Fallback: project custom agents unavailable -> solo`。ZCode 查当前已启用的 oh-story 插件注册的同名角色，用 `Agent` 工具按其实际 schema 派发，不要求 `.zcode/agents/`；角色缺失、调用失败或返回 unknown agent 时才降级，并提示先启用/更新 ZCode 插件；其他运行时不得因项目里并存 `.zcode/` 而误判。
->
-> Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时报告 `Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 并提示重新运行 `/story-setup` 后新开会话；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，报告 `Fallback: ... -> solo`。
+> Agent 兼容性：要派发专业子代理时先读 [references/agent-hosts.md](references/agent-hosts.md)，按当前宿主那一行检查定义并派发；派发不了就由主会话直接做（solo/direct）并报告 Fallback。
 
 ## 拆解边界声明（主线程同样适用）
 
@@ -211,7 +209,7 @@ Stage 2 使用 chapter-extractor agent 并行处理每章，替代原来的串�
 
 每条章节 prompt **必须以「材料声明」前缀开头**（即下方 prompt 字符串首段）——给子代理正确语境，避免它把通俗题材的正常戏剧化剧情误判为有害内容而拒绝拆解。前缀是固定文本，逐字带上，不要改写或省略。prompt 最后一行必须是 `OUTPUT_MODE: json`。
 
-下方 `Agent(subagent_type=...)` 是 Claude/OpenCode 及 WorkBuddy 项目模式的调用示意；WorkBuddy 项目模式先验证 `.codebuddy/agents/chapter-extractor.md`，然后使用原始 `subagent_type: "chapter-extractor"`。WorkBuddy plugin-only 模式只有在当前 Agent registry 真实返回 `oh-story:chapter-extractor` 时，才把示例中的 `subagent_type` 替换为该精确值；否则转下方 solo 规则。TRAE Code 必须由内置 `Agent` 智能体按 `.trae/agents/chapter-extractor.md` 的名称选择同名 Subagent，并把完全相同的 prompt 字符串作为任务正文；不得把 `subagent_type` 或 `model` 当成 TRAE 参数。Codex 使用同名 `agent_type`。
+下方 `Agent(subagent_type=...)` 只是调用示意：按顶部「Agent 兼容性」换成当前宿主的派发方式，prompt 字符串完全相同。
 
 ```python
 Agent(
@@ -263,7 +261,7 @@ Agent(
 
 **升级重试调用方式**（主线程在校验失败后执行）：
 
-Claude/OpenCode 可按下例显式升级模型。TRAE Code 的项目 subagent 不接受 Claude 的 `sonnet` 模型名或调用时 `model` 覆盖；在 TRAE 中仍选择同名 `chapter-extractor`，把“升级重试、逐项修复 renderer stderr”写入任务正文，由当前 TRAE 模型执行。WorkBuddy 当前 `Agent` 调用同样不把 Claude 的 `model: "sonnet"` 当成可移植参数：项目模式仍用 `chapter-extractor`，plugin-only 模式仍用 registry 真实返回的 `oh-story:chapter-extractor`，把失败原因与修复要求写入 prompt，由当前 WorkBuddy 模型执行。若当前 TRAE/WorkBuddy registry 无该 agent，按下方 solo 规则处理，不伪造升级成功。
+Claude/OpenCode 可按下例显式升级模型。TRAE Code 与 WorkBuddy 不能在调用时换模型：仍派发同名 `chapter-extractor`，把「升级重试、逐项修复 renderer stderr」和失败原因写进任务正文，由当前模型执行。当前宿主没有该 agent 时按下方 solo 规则处理，不伪造升级成功。
 
 ```python
 Agent(
@@ -285,7 +283,7 @@ Agent(
 
 以下任一情况，Stage 2 自动退回串行模式，由主线程逐章处理（质量不受影响，只是改为串行、速度略慢）。**两条路径使用同一 JSON contract 和同一 renderer**：主线程按 [output-templates.md](references/output-templates.md)「Stage 2 结构化中间件」先产出 JSON，调用 `scripts/render_chapter_summary.py`，不直接排版 Markdown。validator 或语义自检失败时，主线程按具体失败项重写 JSON 1 次；第二次仍为 JSON 契约失败才可走一次明示 `legacy_markdown_fallback`，仍不过则按 `⚠️ 跳过` 记入 `_progress.md` 「失败记录」表。
 
-- **agent 未部署/未注册**：当前运行时对应目录（Claude `.claude/agents/`、OpenCode `.opencode/agents/`、TRAE Code `.trae/agents/`、WorkBuddy 项目模式 `.codebuddy/agents/`、Codex `.codex/agents/`）下的 `chapter-extractor.md` 或 `chapter-extractor.toml` 不存在，或 WorkBuddy plugin-only 模式的当前 registry 未返回 `oh-story:chapter-extractor`。应重新运行 `/story-setup`（WorkBuddy plugin 模式为 `/oh-story:story-setup`）完成当前适配器部署，不跨 Skill 读取模板源。
+- **agent 未部署/未注册**：按顶部「Agent 兼容性」，当前宿主的 `chapter-extractor` 定义不存在或 registry 未返回。应重新运行 `/story-setup`（WorkBuddy plugin 模式为 `/oh-story:story-setup`）完成当前适配器部署，不跨 Skill 读取模板源。
 - **环境不支持 spawn 子代理**：本 skill 正运行在某个子代理上下文中，无法再起下一层 agent。
 
 ### Stage 2 收尾：合并章节摘要（_章节摘要汇总.md）

@@ -727,6 +727,22 @@
       "targets": [
         "skills/story-setup/references/agent-references/genre-prose-cards/青春甜宠.md"
       ]
+    },
+    {
+      "name": "agent-hosts-reference",
+      "source": "skills/story-long-write/references/agent-hosts.md",
+      "targets": [
+        "skills/story/references/agent-hosts.md",
+        "skills/story-data-analyze/references/agent-hosts.md",
+        "skills/story-deslop/references/agent-hosts.md",
+        "skills/story-explore/references/agent-hosts.md",
+        "skills/story-grill/references/agent-hosts.md",
+        "skills/story-import/references/agent-hosts.md",
+        "skills/story-long-analyze/references/agent-hosts.md",
+        "skills/story-research/references/agent-hosts.md",
+        "skills/story-review/references/agent-hosts.md",
+        "skills/story-short-write/references/agent-hosts.md"
+      ]
     }
   ],
   "intentionally_divergent": [

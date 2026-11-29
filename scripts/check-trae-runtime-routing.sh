@@ -41,9 +41,18 @@ all_story_skills = sorted(
 )
 
 errors: list[str] = []
+def with_agent_hosts(path: Path) -> str:
+    """SKILL.md 加上它指向的 references/agent-hosts.md（宿主派发说明的共享副本）。"""
+    text = path.read_text(encoding="utf-8")
+    hosts = path.parent / "references" / "agent-hosts.md"
+    if "references/agent-hosts.md" in text and hosts.is_file():
+        text += "\n" + hosts.read_text(encoding="utf-8")
+    return text
+
+
 for rel in agent_runtime_skills:
     path = root / rel
-    text = path.read_text(encoding="utf-8")
+    text = with_agent_hosts(path)
     if ".trae/agents" not in text:
         errors.append(f"{rel}: missing TRAE project-agent detection")
     if "TRAE Code" not in text:
@@ -100,7 +109,7 @@ for path in all_story_skills:
                 f"{rel}:{lineno}: Claude-only capability is not paired with TRAE behavior on the same instruction"
             )
 
-review = (root / "skills/story-review/SKILL.md").read_text(encoding="utf-8")
+review = with_agent_hosts(root / "skills/story-review/SKILL.md")
 for required in (
     "TRAE Code agent（`.trae/agents/`）",
     "`tools` / `disallowedTools` 如存在必须是逗号分隔字符串",
@@ -108,7 +117,7 @@ for required in (
     if required not in review:
         errors.append(f"skills/story-review/SKILL.md: missing TRAE validation clause {required!r}")
 
-long_analyze = (root / "skills/story-long-analyze/SKILL.md").read_text(encoding="utf-8")
+long_analyze = with_agent_hosts(root / "skills/story-long-analyze/SKILL.md")
 if "不得把 `subagent_type` 或 `model` 当成 TRAE 参数" not in long_analyze:
     errors.append("skills/story-long-analyze/SKILL.md: missing TRAE chapter-extractor invocation mapping")
 

@@ -6,7 +6,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 # story-data-analyze：指标体系驱动的小说数据诊断工作流
 
-> Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时报告 `Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 并提示重新运行 `/story-setup` 后新开会话；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，报告 `Fallback: ... -> solo`。本 Skill 的具体落点仍按 lane 降级矩阵映射为 `degraded` / `solo`；当前运行时定义 malformed 与 registry 缺失同样视为 agent 不可用。
+> 派发专业 agent：派发数据角色前先读 [references/agent-hosts.md](references/agent-hosts.md)，按当前宿主那一行检查定义并派发，版本 Notice 照常报告。本 Skill 的降级落点按 lane 降级矩阵映射为 `degraded` / `solo`；当前运行时定义 malformed 与 registry 缺失同样视为 agent 不可用。
 
 ## 目标
 
@@ -78,7 +78,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 - `degraded`：某一 lane 不可用，按 workflow contract 的降级矩阵执行并在报告中列出缺失能力。
 - `solo`：runtime 无 custom agents 时由主 Agent 严格分阶段执行，但不得声称做过独立复算或监督；结论强度按缺失 gate 下调。
 
-支持 custom agents 的运行时优先使用以下逻辑角色。先识别当前运行时，只检查对应目录：TRAE Code 为 `.trae/agents/{agent}.md`，Codex 为 `.codex/agents/{agent}.toml`；其他运行时只有部署了等价定义且暴露子 Agent 工具时才能进入 `full`。TRAE Code 的 `.md` 必须含合法 YAML frontmatter（`name`、`description` 必填，`tools` / `disallowedTools` 为逗号字符串），并通过内置 `Agent` 智能体选择同名 subagent；不要把 Claude 的 `subagent_type` 参数原样传给 TRAE。Codex 使用同名 `agent_type`。当前运行时对应目录或 registry 不完整时，按 [references/workflow-contract.md](references/workflow-contract.md) 的 lane 降级矩阵进入 `degraded` / `solo`，不得拿磁盘上其他端残留定义冒充已注册 Agent。项目中仅并存 `.zcode/` 不是当前运行时降级的依据。
+支持 custom agents 的运行时优先使用以下逻辑角色。数据角色的定义只随 TRAE Code（`.trae/agents/{agent}.md`）、Codex（`.codex/agents/{agent}.toml`）和下面的 WorkBuddy 物理池部署；其他运行时只有部署了等价定义且暴露子 Agent 工具时才能进入 `full`。检查和派发方式见 [references/agent-hosts.md](references/agent-hosts.md)。当前运行时的定义或 registry 不完整时，按 [references/workflow-contract.md](references/workflow-contract.md) 的 lane 降级矩阵进入 `degraded` / `solo`。
 
 WorkBuddy 使用有上限的物理 Agent 池，不再把五个逻辑角色全部注册为同名物理卡。WorkBuddy 物理注册只检查 `story-data-fetcher` 与 `story-data-readonly-runner`：前者保留 Bash 拉取能力，后者仅有 `Read, Glob, Grep`，承载其余四个只读逻辑角色。项目模式要求 `.codebuddy/agents/` registry 真实列出这两个原始名称；plugin-only 模式只在当前 registry 真实列出时使用 `oh-story:story-data-fetcher` 与 `oh-story:story-data-readonly-runner`，不从 manifest 或磁盘文件推测注册成功。
 

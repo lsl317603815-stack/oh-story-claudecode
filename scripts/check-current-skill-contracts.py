@@ -1166,9 +1166,15 @@ def validate_repository(repo_root: Path, manifest: ContractManifest) -> List[Fin
 
     for relative in SPAWN_CAPABLE_SKILLS:
         spawn_skill = repo_root / relative
+        # 版本提示与宿主对照已下沉到各 skill 的 references/agent-hosts.md（共享副本）；
+        # SKILL.md 必须指向它，两者合起来满足 preflight 契约。
+        skill_text = read_text(spawn_skill) or ""
+        hosts_text = read_text(spawn_skill.parent / "references" / "agent-hosts.md") or ""
+        if hosts_text and "references/agent-hosts.md" not in skill_text:
+            hosts_text = ""
         findings.extend(
             spawn_preflight_findings(
-                read_text(spawn_skill) or "", manifest, spawn_skill
+                skill_text + "\n" + hosts_text, manifest, spawn_skill
             )
         )
 

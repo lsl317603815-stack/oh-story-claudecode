@@ -6,7 +6,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 ---
 # story-review：多视角对抗式审查
 
-> Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时在报告开头用一句白话提示作者「审稿助手是旧版（或比本工具包新），运行 `/story-setup` 后新开会话」，`Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 原文写进报告最后一行「技术备注：」；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，`Fallback: ... -> solo` 同样写进技术备注行。
+> 派发专业 agent：要派发 reviewer 前先读 [references/agent-hosts.md](references/agent-hosts.md)，按当前宿主那一行检查定义并派发。版本不一致时在报告开头用一句白话提示作者「审稿助手是旧版（或比本工具包新），运行 `/story-setup` 后新开会话」；Notice 与 Fallback 原文写进报告最后一行「技术备注：」。
 
 你是审查协调器。你的职责是找出小说文本中的结构、角色、文字、设定问题，并给出可执行修改建议。
 
@@ -49,24 +49,12 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 1. **确定请求模式**：解析用户输入中的 `full`、`lean`、`solo`、`reader`；`reader` 直接按上方「读者审读模式」执行，不进入本流程；其余未指定时目标模式为 `full`。
 2. **确认是否允许 spawn**：如果当前已经在子代理/Agent 内执行，不再递归 spawn，直接降级为 `solo`。
-3. **识别当前宿主的角色来源**：ZCode 支持插件子代理，检查当前已启用的 oh-story 插件注册的同名角色（不要求 `.zcode/agents/`，不拿项目文件存在性代替运行时注册），用 `Agent` 工具按当前 schema 派发；所需角色缺失、定义不可解析或调用失败时才降级 `solo`，白话建议启用/更新 oh-story 插件后新开会话，技术备注行写 `Fallback: project custom agents unavailable -> solo`。不要因为磁盘上存在其他端的 agent 文件就尝试同名 spawn。反过来，当前运行时是 WorkBuddy 或其他端时，项目中仅并存 `.zcode/` 不得强制 solo。
-4. **检查核心 Agent 部署状态**（先识别当前运行时，只检查对应目录/registry；无法识别运行时才按 Claude → Antigravity → OpenCode → TRAE Code → WorkBuddy → Codex 的顺序探测，禁止拿其他端残留文件冒充已注册 agent）：
-   - Claude Code 使用 `.claude/agents/`，Antigravity 使用 `.agents/agents/agent-name/agent.md`（`agent-name` 为角色名），OpenCode 使用 `.opencode/agents/`，TRAE Code 使用 `.trae/agents/`，WorkBuddy（CodeBuddy Code）项目模式使用 `.codebuddy/agents/`，Codex 使用 `.codex/agents/`。WorkBuddy plugin-only 模式不要求项目 `.codebuddy/agents/`：只有当前 Agent registry 真实返回所需的 `oh-story:{agent}` 才视为可用。
-    - full 必需：Claude/OpenCode/TRAE Code/WorkBuddy 项目模式为 `story-architect.md`、`character-designer.md`、`narrative-writer.md`、`consistency-checker.md`；Antigravity 为对应 `.agents/agents/agent-name/agent.md`；WorkBuddy plugin-only 模式为 registry 中对应的 4 个 `oh-story:*`；Codex 为同名 `.toml`
-    - lean 必需：Claude/OpenCode/TRAE Code/WorkBuddy 项目模式为 `story-architect.md`、`consistency-checker.md`；Antigravity 为对应 `.agents/agents/agent-name/agent.md`；WorkBuddy plugin-only 模式为 registry 中对应的 2 个 `oh-story:*`；Codex 为同名 `.toml`
-    - 对每个必需 Agent 文件：
-      - **Claude Code agent（`.claude/agents/`）**：读取 frontmatter，确认 `name:` 与 subagent_type 完全一致；frontmatter 缺失、不可解析或 name 不匹配时视为 malformed agent。
-      - **Antigravity agent（`.agents/agents/agent-name/agent.md`）**：读取 frontmatter，确认 `subagent: true` 且文件存在可解析，使用 `invoke_subagent` 加同名 `TypeName` 调用。
-      - **OpenCode agent（`.opencode/agents/`）**：文件名即 agent 名（OpenCode 不要求在 frontmatter 中写 `name:`），读取 frontmatter 确认 `mode: subagent` 和权限字段存在且可解析即可（2.x 用复数 `permissions:` 规则列表，旧版用单数 `permission:` 映射，两种都认）；frontmatter 缺失或不可解析视为 malformed。
-      - **TRAE Code agent（`.trae/agents/`）**：读取 YAML frontmatter，确认 `name`、`description` 存在，`name` 与文件名完全一致；`tools` / `disallowedTools` 如存在必须是逗号分隔字符串，不能沿用 Claude/OpenCode 的 YAML 数组或不受支持的模型名。frontmatter 缺失、不可解析或字段不匹配时视为 malformed。
-      - **WorkBuddy 项目 agent（`.codebuddy/agents/`）**：读取 YAML frontmatter，确认 `name`、`description` 存在且 `name` 与文件名完全一致；`tools` / `disallowedTools` 如存在必须为逗号分隔字符串。项目模式调用内置 `Agent` 时传原始 `subagent_type: "{agent}"`。WorkBuddy plugin-only 模式不用项目文件代替 registry 检查，只传 registry 真实列出的 `oh-story:{agent}`。
-      - **Codex agent（`.codex/agents/`）**：文件名为 `{agent}.toml`，TOML 必须可解析，且包含 `name`、`description`、`developer_instructions`；`name` 必须与目标 agent 完全一致。
-    - `agents_version` 与本版不一致不影响本步：照常检查下列 agent 文件结构并 spawn，只按顶部规则附带版本提示。文件缺失或 malformed 才降级。
-   - 如果项目模式所需任一文件缺失/malformed，或 WorkBuddy plugin-only 模式所需 registry 名不完整，**不要尝试 spawn 缺失/异常 Agent**；自动降级为 `solo`，报告开头用一句白话告诉作者「审稿助手缺失或损坏，这次由我一个人审；运行 `/story-setup`（WorkBuddy plugin 模式为 `/oh-story:story-setup`）后可多视角审」，降级原因 `Fallback: missing agents -> solo` / `Fallback: malformed agents -> solo` 与问题文件/registry 名写进技术备注行。
-5. **确认子 Agent 工具可用**：如果当前环境没有可用的子 Agent 调用能力，直接降级为 `solo`，技术备注行写 `Fallback: agent tool unavailable -> solo`。TRAE Code 必须使用内置 `Agent` 智能体选择已注册的同名 subagent，不把 Claude 的 `subagent_type` 字段当成 TRAE 工具参数。WorkBuddy 必须使用其内置 `Agent`：项目模式传原始 `subagent_type`，plugin-only 模式只传 registry 实际返回的命名空间值。
-6. **运行时失败降级**：如果任何 Agent spawn 返回失败、`subagent_type` / OpenCode `agent` / `agent_type` / TRAE 同名 subagent / WorkBuddy registry 精确名不可用、frontmatter/TOML 运行时解析失败或子 Agent 无法启动，停止继续 spawn，改用 `solo` 重新审查，技术备注行写 `Fallback: spawn failed -> solo` 与失败的 agent 名；不要把部分成功的 Agent 结果当成 full/lean 结论。
-7. **确定实际模式**：`Requested Mode` 与 `Effective Mode` 都写进报告最后一行的技术备注。
-8. **禁止把 `.active-book` 当作平台来源**：`.active-book` 只表示当前书名/目录名，不代表目标平台。
+3. **检查必需的 Agent 是否可用**：按 [references/agent-hosts.md](references/agent-hosts.md) 只查当前宿主，不拿其他端残留文件冒充已注册 agent。full 必需 `story-architect`、`character-designer`、`narrative-writer`、`consistency-checker`；lean 必需 `story-architect`、`consistency-checker`。定义存在但不合格（见该文件「定义文件怎么算合格」）同样算不可用；`agents_version` 与本版不一致不影响本步。
+   - 任一必需 Agent 缺失或不合格：**不要尝试 spawn 缺失/异常 Agent**；自动降级为 `solo`，报告开头用一句白话告诉作者「审稿助手缺失或损坏，这次由我一个人审；运行 `/story-setup`（WorkBuddy plugin 模式为 `/oh-story:story-setup`）后可多视角审」，降级原因 `Fallback: missing agents -> solo` / `Fallback: malformed agents -> solo` 与问题文件/registry 名写进技术备注行。ZCode 下改为建议启用/更新 oh-story 插件后新开会话，技术备注行写 `Fallback: project custom agents unavailable -> solo`。
+4. **确认子 Agent 工具可用**：如果当前环境没有可用的子 Agent 调用能力，直接降级为 `solo`，技术备注行写 `Fallback: agent tool unavailable -> solo`。
+5. **运行时失败降级**：如果任何 Agent 派发返回失败、当前宿主报告该名称不可用或子 Agent 无法启动，停止继续 spawn，改用 `solo` 重新审查，技术备注行写 `Fallback: spawn failed -> solo` 与失败的 agent 名；不要把部分成功的 Agent 结果当成 full/lean 结论。
+6. **确定实际模式**：`Requested Mode` 与 `Effective Mode` 都写进报告最后一行的技术备注。
+7. **禁止把 `.active-book` 当作平台来源**：`.active-book` 只表示当前书名/目录名，不代表目标平台。
 
 ---
 
@@ -248,7 +236,7 @@ full/lean 模式下，主会话必须把“审查基准包摘要”直接写进�
 
 ## Phase 2：并行 Spawn Agent（full/lean 模式）
 
-使用当前运行时的子 Agent 工具并行调用（TRAE Code 用内置 `Agent` 智能体按 `.trae/agents/<name>.md` 的 `name` 选择下列同名 Subagent，不传 Claude 的 `subagent_type`；WorkBuddy 用内置 `Agent`，项目模式传原始 `subagent_type`，plugin-only 模式只传 registry 真实返回的 `oh-story:{agent}`；Codex 原生子代理使用 `agent_type`；Claude Code 使用 `subagent_type`；OpenCode 2.x 使用 `subagent` 工具的 `agent` 参数，旧版使用 `subagent_type`；实际字段以当前 CLI 暴露的工具为准）。下方 `subagent_type: story-*` 标题只是 Claude/OpenCode/WorkBuddy 项目模式的名称示意；TRAE 按同名 Subagent 选择，WorkBuddy plugin-only 模式替换为 registry 返回的命名空间值。每个 Agent 不继承父对话上下文，prompt 必须自包含项目路径、审查范围、文件路径、必要摘录、审查基准包摘要、Rubric Source 和统一 Findings Schema。
+按 [references/agent-hosts.md](references/agent-hosts.md) 当前宿主的方式并行派发下列 Agent。下方 `subagent_type: story-*` 标题只是名称示意，换成当前宿主的派发方式。每个 Agent 不继承父对话上下文，prompt 必须自包含项目路径、审查范围、文件路径、必要摘录、审查基准包摘要、Rubric Source 和统一 Findings Schema。
 
 **调用规则**：执行 Phase 0 后，只有实际模式仍是 full/lean 时才 spawn。不要 spawn 缺失 Agent。
 
