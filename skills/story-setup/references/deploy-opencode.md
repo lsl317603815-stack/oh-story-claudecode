@@ -28,7 +28,7 @@
 4. **插件、共享 hook core 与 Commands**：`plugin.ts` 复制为 `.opencode/plugins/story-hooks.ts`，共享 hook core 复制到 `.opencode/plugins/lib/story_hook_core.js`，`commands/` 复制到 `.opencode/commands/`。插件由 OpenCode 自动发现 `.opencode/plugins/*.ts` 加载，注册不经过 `opencode.json`：项目根有 `opencode.json` / `opencode.jsonc` 时，其 `plugin`、`plugins` 数组里指向 `.opencode/plugins/story-hooks.ts` 的项要删掉（2.x 丢弃单文件路径并告警），数组删空就删掉该键，其余内容（`permission`、`model`、`provider` 等）原样保留。
 5. **pre-commit**：把 `references/opencode/pre-commit.sh` 合并进 `.git/hooks/pre-commit`：文件里已有 story-hooks marker 块就替换块内容；没有就把块插进去（文件末尾有 `exit 0` 时插在它之前，否则追加到末尾）；文件不存在时整份复制过去。最后确认它有可执行位。
 6. **Agent References**：把 `references/agent-references/` 复制到项目 `skills/story-setup/references/agent-references/`。
-7. **AGENTS.md**：把 `references/opencode/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
+7. **AGENTS.md**：把 `references/opencode/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
 8. **Agent 模型**：完整读取 [opencode/agent-models.md](opencode/agent-models.md)，按其中顺序检测模型、分级、逐级让用户选择并写入各 agent 的 `model:`。
 9. **部署标记**：`references_dir` 写 `skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 

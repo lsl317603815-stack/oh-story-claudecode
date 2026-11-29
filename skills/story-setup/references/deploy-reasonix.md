@@ -16,7 +16,7 @@ Reasonix skills-only：Reasonix（DeepSeek-Reasonix CLI）只部署 skills 与 `
 
 1. **Skills**：按「canonical 中文主包 Skill 清单」把固定 21 个 Skill 复制到项目 `skills/{skill-name}/`，逐项过递归复制安全预检；只替换这些 story-setup 管理的已知目录，用户其他目录保留。当前执行源就是项目内同一路径时预检返回 `same`，该项记 no-op。
 2. **发现入口**：在项目根创建 `.agents/skills → ../skills` 相对 symlink（与 Codex 共用的 skill root），Reasonix 原生扫描 `.agents/skills` 时就能发现这些 skill。已是指向 `skills/` 的 symlink 则保留；被占用为普通目录时保持原样，并在安装报告提示。Windows 未启用 symlink 时跳过本步，改走根 `reasonix-plugin.json` 的 `reasonix plugin install`。
-3. **AGENTS.md**：把 `references/reasonix/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
+3. **AGENTS.md**：把 `references/reasonix/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
 4. **部署标记**：`references_dir` 写 `skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 
 ## 验证

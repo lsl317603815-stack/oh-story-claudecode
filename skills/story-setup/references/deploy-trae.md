@@ -45,7 +45,7 @@ TRAE 数据名册精确为 5 张：`story-data-fetcher`, `story-data-method-vali
 3. **Skills**：把 21 个 canonical Skill 复制到 `.trae/skills/{skill-name}/`，逐项过递归复制安全预检（`copy-path-safety.py`）：`status=same` 的 Skill 记为 no-op，只验证；目标缺失则创建；目标已存在时按归属门处理。
 4. **Commands**：对 21 个 canonical 名字逐一部署 `references/trae/commands/{name}.md` 到 `.trae/commands/{name}.md`。项目里额外的 Skill 没有对应 command。
 5. **Agents**：把通用 Agent 名册的 8 张（`references/trae/agents/`）与 TRAE 数据名册的 5 张部署到 `.trae/agents/`，共 13 张；用户其他 agents 保留。TRAE frontmatter 只用原生字段：`name`、`description`、逗号字符串形式的 `tools` / `disallowedTools`，以及可选的 TRAE 内置 `model`（Claude 模型别名不属于 TRAE 内置模型）。
-6. **Rules 与 AGENTS.md**：把 `references/trae/rules/*.md` 写入 `.trae/rules/`；TRAE rule frontmatter 用 `alwaysApply: false` 和 `globs`（Claude 的 `paths` frontmatter 不适用）。把 `references/trae/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`，只替换 TRAE 管理块，用户其他段落保留。
+6. **Rules 与 AGENTS.md**：把 `references/trae/rules/*.md` 写入 `.trae/rules/`；TRAE rule frontmatter 用 `alwaysApply: false` 和 `globs`（Claude 的 `paths` frontmatter 不适用）。把 `references/trae/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`，只替换 TRAE 管理块，用户其他段落保留。
 7. **Hook 脚本**：把 `references/trae/hooks/story_trae_hook.js` 与共享 hook core `story_hook_core.js` 写入 `.trae/hooks/`，替换后执行 `node --check`，并确认共享 hook core 与其他宿主副本字节一致。
 8. **合并 `.trae/hooks.json`**：
    1. 以 `references/trae/hooks/hooks.json` 为唯一当前模板，项目 `.trae/hooks.json` 不存在时视为空对象。TRAE 合法 schema 是顶层 `{ "version": 1, "hooks": {...} }`，事件值为 matcher group 数组，group 内是 `matcher` + `hooks`，每个 hook 只用 `{ "type": "command", "command": "<单一 shell command 字符串>", "timeout": <秒> }`。

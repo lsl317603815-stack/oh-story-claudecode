@@ -24,7 +24,7 @@
    - **已装插件**（marketplace 安装，`.zcode-plugin/plugin.json` 已用 `references/zcode/hooks/hooks.json` 全局注册这批 hooks）：插件 manifest 是唯一注册源，`.zcode/config.json` 里这批 oh-story hooks 的注册数为 0。patch 的 `hooks` 块不合并，已有的这批注册移除，用户自己的 hooks 保留。
    - **未装插件**（直接克隆 / 手动导入 references）：合并 patch 的 `hooks` 块。`hooks.enabled: true`；用户已有更大的 `timeoutMs` 时保留，否则取模板值；`hooks.events` 的 SessionStart、PreToolUse、PostToolUse 按 `event + matcher + process command + args` 去重追加；不复制 ZCode 不支持的 PreCompact、PostCompact、SessionEnd、SubagentStop、Notification。
    - 拿不准属于哪一支时，以「ZCode 是否已通过本插件注册这套 hooks」为准。Skills、Commands、hook 文件、`AGENTS.md` 与 config 的非 hook 字段两支都照常部署。
-5. **AGENTS.md**：把 `references/zcode/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
+5. **AGENTS.md**：把 `references/zcode/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
 6. **部署标记**：`references_dir` 写 `.zcode/skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 
 Plugin 安装不经过本算法：`.zcode-plugin/plugin.json` 直接暴露同一组 Skills/Commands/Hooks。Plugin Skills 优先级低于 workspace `.zcode/skills`，两者同时存在时项目快照优先；升级项目快照要重新运行 `$story-setup`。

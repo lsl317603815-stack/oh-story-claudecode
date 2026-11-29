@@ -16,7 +16,7 @@ OpenClaw skills-only：只部署 skills 与 `AGENTS.md`，没有 OpenClaw agents
 
 1. **Skills**：按「canonical 中文主包 Skill 清单」把固定 21 个 Skill 目录写入项目 `skills/{skill-name}/`，逐项过递归复制安全预检；只替换这 21 个 story-setup 管理目录，用户在 `skills/` 下的其他目录保留，也不算进中文主包。
 2. **frontmatter 约束**：每个 `SKILL.md` 的 `name` / `description` 是单行键值，`metadata` 是单行 JSON 对象且含 `metadata.openclaw`。
-3. **AGENTS.md**：把 `references/openclaw/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
+3. **AGENTS.md**：把 `references/openclaw/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
 4. **部署标记**：`references_dir` 写 `skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 
 ## 验证

@@ -20,7 +20,7 @@
 3. **Hook 脚本**：把 `references/codex/hooks/` 下的 `story_codex_hook.py`、`run-story-hook.sh`、`run-story-hook.cmd` 复制到 `.codex/hooks/`。`hooks.json` 只负责定位项目根与传递 event，解释器探测由 launcher 处理；Windows 走 `commandWindows`，launcher 从当前目录向上定位项目 `.codex/hooks/`，与 POSIX 路径的嵌套目录行为一致。
 4. **合并 `.codex/hooks.json`**：以 `references/codex/hooks/hooks.json` 为唯一当前模板，项目 `.codex/hooks.json` 不存在时视为空对象，运行 `"$PYBIN" "{story-setup skill目录}/scripts/merge-codex-hooks.py" --existing "{项目}/.codex/hooks.json" --template "{story-setup skill目录}/references/codex/hooks/hooks.json" --output "{项目}/.codex/hooks.json"`。helper 按管理身份识别三类注册（直调 `story_codex_hook.py`、`run-story-hook.sh`、`run-story-hook.cmd`），先全部移除，再追加当前模板；用户的非 story-setup hooks、matcher 块与未知顶层字段原样保留。注册的增删只经这个 helper。
 5. **写后校验**：解析 JSON，直调 `story_codex_hook.py` 的命令数为 0，当前模板 6 个注册各存在且仅存在一次，用户 hook 与未知顶层字段仍在；再跑一次 helper，前后文件字节相同。
-6. **AGENTS.md**：把 `references/codex/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
+6. **AGENTS.md**：把 `references/codex/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入根 `AGENTS.md`。
 7. **部署标记**：`references_dir` 写 `.codex/skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 
 ## 验证

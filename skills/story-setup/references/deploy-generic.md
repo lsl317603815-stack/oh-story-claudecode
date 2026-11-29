@@ -15,7 +15,7 @@
 ## 通用 Web AI / 其他 Agent 部署算法
 
 1. **Skills**：按「canonical 中文主包 Skill 清单」把固定 21 个 Skill 复制到项目 `skills/{skill-name}/`，逐项过递归复制安全预检；只替换这些 story-setup 管理的已知目录，用户其他目录保留。当前执行源就是项目内同一路径时预检返回 `same`，该项记 no-op。
-2. **AGENTS.md**：把 `references/generic/AGENTS.md.tmpl` 按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
+2. **AGENTS.md**：把 `references/generic/AGENTS.md.tmpl` 先按 SKILL.md「模板占位符」替换，再按 SKILL.md「CLAUDE.md / AGENTS.md 合并策略」写入项目 `AGENTS.md`。
 3. **部署标记**：`references_dir` 写 `skills/story-setup/references/agent-references`（多端时与其他宿主逗号拼接）。
 
 ## 验证
