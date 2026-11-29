@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.17.0（Dev 候选 · 2026-11-29）
+
+skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的指令。一次运行只读用得到的部分：只装一个宿主时 story-setup 的读入量降到原来的 22%–34%，story-long-write 主文件从 83KB 降到 25KB，常驻上下文的 skill 描述从 3822 字降到 2407 字。部署契约 `agents_version` 51 → 52、`setup_skill_version` 1.11.0 → 1.12.0，升级后在写作项目根重跑 `/story-setup` 并新开会话；书稿、设定和追踪不用迁移。使用项目内 `skills/` 副本的宿主（ZCode、TRAE、WorkBuddy 项目模式、OpenClaw、Reasonix、generic）必须重新部署才能拿到这些修改。
+
+### 结构调整
+
+- **story-setup 按宿主拆分**：主文件 736 → 197 行，新增 `references/deploy-<宿主>.md` 十份（路径与原仓库 zenstory-ai 对齐，`antigravity/deploy.md` 挪为 `deploy-antigravity.md`），每份都是「部署清单、部署算法、验证、安装报告必须提示」四节。OpenCode 模型配置、TRAE / WorkBuddy 减端、可选模型分工各自独立成文件。
+- **宿主派发说明共享**：十一个会派发子代理的 skill 不再各抄一份宿主对照和版本提示，统一指向各自 `references/agent-hosts.md`（由 `shared-assets.json` 同步）。SKILL.md 里的宿主文字占比从 9.0% 降到 2.2%。
+- **story-long-write**：单章流程与质量检查下沉到 `references/workflow-chapter.md`，项目目录、产物映射与缺失文件处理下沉到 `references/project-files.md`，主文件 590 → 196 行。接纳流水线只写一遍（循环 `chapter_candidate.py next`），已由门禁覆盖的手工步骤删除，场景表增加「停靠点」一列。
+- **story-short-write / story-review / story-deslop**：文末追加的门禁和协议并回各自阶段；短篇去味统一走候选稿并写全命令；审查的追踪维护排到输出报告之前。
+- **skill 描述**：十八个 skill 的 description 改成「一个分支一个触发词」，全部使用「触发方式」格式，收窄了过宽的触发词（「数据分析」、`browser automation`）。
+
+### 修复
+
+- **story-import**：删掉自带的那份拆文管道概要（已与拆文 skill 相反，例如「>500 章按 50–200 章一块读」），只保留调用契约并补上 Phase 2 出口条件。
+- **story-deslop**：不再要求给对话加「嗯、哦」等口语填充；`init` 按三轴取值传参；候选稿改完后先 `diff`、过保真与残留味两道审计、`check` 通过再 `apply`；整句删除只在改写范围允许时做；对白漂移门进入检测与收尾的命令块。
+- **story-review**：文字审查不再按「同一身体部位超 5 次」报问题，有功能的破折号和省略号不报；题材契约发现用可选字段 `finding_type` 并统一 S1–S4；严重度以脚本实际输出为准；子代理 prompt 自包含。
+- **story-short-write**：精修清单、去味清单和格式规范里与正文规则相反的标点、对白标签、身体细节、比喻上限条目已对齐。
+- **story-explore / story-research / story-release-package**：本地 CLI 流程成为主路径（无子代理时主会话直接查并标注 Fallback；发布材料以章节提交记录为定稿依据），托管运行时契约移到 `references/hosted-*-contract.md`。此前这三个 skill 在本地会直接返回 `REVIEW_REQUIRED`。
+- **story-setup**：Claude Code 的步骤有了与其他宿主同构的条件；部署标记只为本次成功部署的宿主写入，验证仍失败的宿主会从标记里移除；Phase 3 只出一份安装报告；Claude Code 的 `agent-references/` 改为整目录递归复制。
+- **story-long-analyze / story-long-scan**：description 不再声称灵感库走同一条拆解管道；起点分析维度去掉榜单上看不到的追读率。
+- **browser-cdp**：`setup-cdp-chrome.js` 支持 `--help`；未知的 `--` 参数现在报错退出，不再继续进入启动流程。
+
+### 维护
+
+- 检查脚本随文档拆分改读对应文件，断言没有删除或放宽；`check-story-setup-deployment.sh`、`check-codex-adapter.sh`、`check-zcode-adapter.sh`、`check-trae-runtime-routing.sh`、`check-current-skill-contracts.py` 会同时读 SKILL.md 与它指向的 `agent-hosts.md`。
+- `check-release-contract-bumps.py` 把 `deploy-*.md` 等部署文档计入 `setup_skill_version` 轴。
+
 ## v0.16.0（Dev 候选 · 2026-11-23）
 
 吸收原仓库 zenstory-ai/oh-story-claudecode v0.9.2–v0.11.0 的修复（以本线为底）：情绪落地改为四条并列通道、默认视角改为第三人称贴身限知，去味检测补章尾全知预告与旁白省略号提示并减少误报，角色快照上限放到 64 KiB；新增 Google Antigravity 宿主；模型分工统一落到 `.story/models/`；纯润色快速通道与门禁缓存；可选项目级钩子与番茄竖屏直出排版。部署契约 `agents_version` 48 → 51、`setup_skill_version` 1.8.0 → 1.11.0，升级后在写作项目根重跑 `/story-setup` 并新开会话；书稿、设定和追踪不用迁移。

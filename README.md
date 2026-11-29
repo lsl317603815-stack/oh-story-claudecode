@@ -34,7 +34,7 @@
 
 围绕四条线展开：爆款逆向 · 剧情模块化重组 · 上下文状态分层管理 · 人机协同。
 
-> **v0.16.0 起：** 吸收原仓库 zenstory-ai/oh-story-claudecode v0.9.2–v0.11.0 的修复（以本线为底，不收其 Node.js 运行时迁移与软门禁重构）：情绪落地改为直写情绪、判断算账、台词选择、有后果的动作四条并列通道，默认视角改为第三人称贴身限知；去味检测补章尾全知预告与旁白省略号过密提示、减少误报；角色快照上限放到 64 KiB。新增 Google Antigravity 宿主（含 agy 2.0）；模型分工统一落到 `.story/models/` 并支持方舟去味审查；纯润色走快速通道、门禁结果按哈希缓存；可选项目级钩子（TXT/EPUB 导出、朱雀台账、NAS 同步）与番茄竖屏直出排版（`aigc-safe-g5-fanqie`）。部署契约 `agents_version` 51，升级后重跑 `/story-setup`。
+> **v0.17.0 起：** skill 文档按宿主和阶段拆分，一次运行只读用得到的部分：story-setup 按宿主拆成十份部署文件（主文件 736 → 197 行），story-long-write 的单章流程与项目文件说明下沉（590 → 196 行），各 skill 的宿主派发说明集中到共享的 `agent-hosts.md`，常驻上下文的 skill 描述缩短约四成。同时修掉一批互相矛盾或过期的指令：story-import 不再自带一份走样的拆文管道，story-deslop 不再往对话里补口语填充、候选稿写回步骤写明，story-review 不再按身体部位出现次数报问题并统一用 S1–S4，story-explore / story-research / story-release-package 在本地 CLI 下可以直接用。部署契约 `agents_version` 52，升级后重跑 `/story-setup`。
 >
 > **v0.15.0 起：** 吸收原仓库 zenstory-ai/oh-story-claudecode 自 v0.7.0 以来的修复（以本线为底）：情绪不再默认转成身体反应，短篇去掉每节字数和对话占比配额；工作台换新设计并支持深色模式、记住浏览位置、显示行号；起点、七猫、番茄扫榜可抓书库新书；续写状态卡活跃角色上限 6 → 20；新增跨会话作者记忆（说「记住：……」即可，写正文时自动带给写手）；拆文新增可选的跨书灵感库，开书、卷纲、细纲时可按标签召回；ZCode 通过 oh-story 插件注册 8 个专业角色，不再固定降级单人模式；OpenCode 只支持 2.x。部署契约为 `setup_skill_version: 1.8.0` / `agents_version: 48`，升级后需重新运行 `/story-setup` 并新开会话。
 >
