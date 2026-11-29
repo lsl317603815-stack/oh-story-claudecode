@@ -5,7 +5,7 @@ SKILL.md 只保留场景路由与停靠规则；进入任一 Phase 前读本文�
 先按 SKILL.md 确定本次交付范围：完整读取不等于执行所有 Phase。只讨论时取所需技法，不执行建档步骤；其余按范围补必要前置，不重做已有设定。
 
 > 这三个 Phase 每本书只跑一次（开新卷时回 Phase 2/3 增量补充）。日更续写与单章写作不需要本文件，
-> 走 SKILL.md 的 Phase 4 与 `workflow-daily.md`。
+> 走 `workflow-chapter.md`（Phase 4-5）与 `workflow-daily.md`。
 
 ---
 
@@ -22,7 +22,7 @@ SKILL.md 只保留场景路由与停靠规则；进入任一 Phase 前读本文�
 
 #### 对标上下文加载
 
-> **拆文库/对标关系** 与 **对标书路径查找** 的定义见 SKILL.md「路径与术语约定」，本文件与 Phase 4 共用同一条规则。
+> **拆文库/对标关系** 与 **对标书路径查找** 的定义见 SKILL.md「路径与术语约定」，本文件与 `workflow-chapter.md` 共用同一条规则。
 
 **对标发现（先于下方反应式加载）**：无论用户是否点名对标书，先扫 `拆文库/` 按题材主动推荐，不要被动等用户开口。
 
@@ -44,6 +44,8 @@ SKILL.md 只保留场景路由与停靠规则；进入任一 Phase 前读本文�
 - 文笔好 → 推荐：仙侠、历史、文艺向都市
 - 节奏感好 → 推荐：都市爽文、重生文、游戏文
 - 生活经验丰富 → 推荐：行业文、都市日常、种田文
+
+定方向时按需读，不全读：题材类型与细分方向拿不准 → `references/genre-catalog.md`；要判断读者需求、平台适配、书名与简介 → `references/genre-readers.md`；金手指、同人、脑洞文、都市高武等特殊题材 → `references/plot-special-topics.md`；女频长篇（题材、文案、平台、感情线）→ `references/female-audience-writing.md`。
 
 #### 没有故事点子时：开头池与三栏组合
 
@@ -110,6 +112,8 @@ story-architect 属于高层级结构设计 agent。轻量题材定位优先由�
 - 主线矛盾：{}
 - 终极 Boss/终极阻碍：{}
 ```
+
+主角与主要配角的设定按 `references/character-basics.md` 的模板填；题材框架拿不准时对照 `references/genre-catalog.md`。
 
 完成核心设定后，创建以下 artifact（加载 [references/artifact-protocols.md](artifact-protocols.md) 中对应模板）：
 - **设定/关系.md**：角色关系映射（参考 character-relations.md「四种关系类型」）
@@ -183,6 +187,8 @@ story-architect 属于高层级结构设计 agent。轻量题材定位优先由�
 - 功能：{高潮 + 收尾}
 - 核心事件：{一句话}
 ```
+
+排卷纲时按需读，不全读：主线矛盾、主线支线与双线结构 → `references/outline-conflict.md`；升级感与节奏把控 → `references/outline-rhythm.md`；选叙事框架（双线、RPG 结构、主线套路）→ `references/plot-frameworks.md`；题材创作公式 → `references/genre-writing-formulas.md`。
 
 > **多对标书时**：参 `references/cross-book-recall.md`，副对标 `章节/*_摘要.md` + `剧情/*.md` 召回卷级节奏
 >
