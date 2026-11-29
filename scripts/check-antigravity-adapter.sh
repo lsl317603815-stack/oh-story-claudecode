@@ -148,9 +148,10 @@ grep -q 'target_cli = antigravity' skills/story-setup/SKILL.md \
 grep -q "agents_version: $CURRENT_AGENTS_VERSION" skills/story-setup/SKILL.md \
   || fail "story-setup deployment contract is not v$CURRENT_AGENTS_VERSION"
 # 入口只路由到 Antigravity 部署文件，算法与校验写在那份里。
-DEPLOY_DOC="$ROOT/deploy.md"
+DEPLOY_DOC="skills/story-setup/references/deploy-antigravity.md"
 assert_file "$DEPLOY_DOC"
-grep -q 'references/antigravity/deploy\.md' skills/story-setup/SKILL.md \
+[ ! -e "$ROOT/deploy.md" ] || fail "the Antigravity deploy file lives at references/deploy-antigravity.md; references/antigravity/deploy.md must not come back"
+grep -q 'references/deploy-antigravity\.md' skills/story-setup/SKILL.md \
   || fail "story-setup entry does not route antigravity to its deploy file"
 grep -q 'Antigravity 部署算法' "$DEPLOY_DOC" \
   || fail "story-setup lacks Antigravity deployment algorithm"

@@ -96,6 +96,42 @@ class ReleaseContractBumpTests(unittest.TestCase):
         self.assertIn("base 1.2.7, current 1.2.7", result.stderr)
         self.assertIn("base 24, current 24", result.stderr)
 
+    def test_host_deploy_docs_require_setup_bump(self) -> None:
+        # 部署协议按宿主拆到 references/deploy-<宿主>.md 与三份条件文件里；它们与 SKILL.md
+        # 同属部署协议，改了就得提 setup_skill_version。它们仍在 references/ 下，所以
+        # agents_version 的要求照旧。
+        for index, relative in enumerate(
+            (
+                "skills/story-setup/references/deploy-codex.md",
+                "skills/story-setup/references/deploy-claude-code.md",
+                "skills/story-setup/references/retire-trae-workbuddy.md",
+                "skills/story-setup/references/model-routing.md",
+                "skills/story-setup/references/opencode/agent-models.md",
+            )
+        ):
+            with self.subTest(relative=relative):
+                if index:
+                    self.git("checkout", "-q", "v0.7.5", "--", ".")
+                    self.git("clean", "-qfd")
+                self.write(relative, "protocol {}\n".format(index))
+                self.commit("change deployment protocol doc {}".format(index))
+                result = self.run_gate("--base-tag", "v0.7.5")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("setup_skill_version must increase", result.stderr)
+                self.assertIn(relative, result.stderr)
+                self.assertIn("agents_version must increase", result.stderr)
+
+    def test_payload_only_change_does_not_require_setup_bump(self) -> None:
+        # 模板等部署产物不是协议文档：只要求 agents_version，setup 轴不受牵连。
+        self.write("skills/story-setup/references/templates/agent.md", "agent v2\n")
+        self.write("skills/story-setup/references/deployment-notes.md", "not a protocol doc\n")
+        self.commit("change deployed payload only")
+
+        result = self.run_gate("--base-tag", "v0.7.5")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("agents_version must increase", result.stderr)
+        self.assertNotIn("setup_skill_version must increase", result.stderr)
+
     def test_correct_independent_bumps_pass(self) -> None:
         self.write("skills/story-setup/SKILL.md", "# story-setup\nnew protocol\n")
         self.write("skills/story-setup/scripts/install.py", "print('v2')\n")

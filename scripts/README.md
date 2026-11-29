@@ -11,7 +11,7 @@
 |---|---|---|
 | `run-quality-gate.sh` | 顺序运行版本、打包、skill 契约、各 adapter、编码与 Dashboard 的统一必过 gate | 提交前；dev/release 打包前；CI |
 | `manage-version.py` | `check` 校验六个公开产品版本面（含 CodeBuddy plugin manifest），`set X.Y.Z` 一次同步它们；不触碰 `setup_skill_version` / `agents_version` | 发版准备；统一 gate |
-| `check-release-contract-bumps.py` | 对比上个 release tag；story-setup 本体或部署 payload 改变时强制提升对应合约版本，并禁止版本回退 | Release package preflight |
+| `check-release-contract-bumps.py` | 对比上个 release tag；story-setup 部署协议（`SKILL.md`、`references/deploy-*.md` 与三份条件部署文档）改变时强制提升 `setup_skill_version`，部署 payload（含整个 `references/`）改变时强制提升 `agents_version`，并禁止版本回退 | Release package preflight |
 | `package-channel.py` | 发行总入口：`dev` 先跑统一 gate 再构建；`release` 额外要求当前 HEAD 的干净 dev manifest、正确 annotated tag 与 changelog | 本地 dev/release 候选验证；CI |
 | `build-package.py` | 用可复现时间戳构建单根 zip/tar.gz，排除本地/敏感产物，输出 manifest 与 `SHA256SUMS`；dev 版本只在内存副本改写 | 由 `package-channel.py` 调用；构建器定向调试 |
 | `verify-package.py` | 校验 manifest/checksum、ZIP 安全、单根目录和六个版本面；可在临时目录用固定版 `skills` CLI 做 skill 发现 smoke | dev/release 构建后 |

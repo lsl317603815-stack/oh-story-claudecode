@@ -690,6 +690,51 @@ def test_p1_deletion_guards() -> None:
             )
 
 
+def test_setup_deployment_docs_share_the_adapter_reference_guard() -> None:
+    """story-setup 的部署步骤拆到每个宿主的 deploy 文件后，原先只扫 SKILL.md 的规则要跟过去。"""
+
+    rule = next(
+        r
+        for r in VALIDATOR.LEGACY_RULES
+        if r.code == "duplicate-adapter-reference-fallback"
+    )
+    scoped = set(rule.relative_roots)
+    require(
+        "skills/story-setup/SKILL.md" in scoped,
+        "the setup entry file must stay inside the adapter-reference guard",
+    )
+    for host in VALIDATOR.STORY_SETUP_TARGET_CLIS:
+        require(
+            "skills/story-setup/references/deploy-{}.md".format(host) in scoped,
+            "deploy-{}.md must be inside the adapter-reference guard".format(host),
+        )
+    require(
+        len(VALIDATOR.STORY_SETUP_TARGET_CLIS) == 10,
+        "story-setup deploys exactly ten target_cli values",
+    )
+    bad = "把参考资料同步复制到 `skills/story-setup/references/agent-references` 作为 fallback。\n"
+    for relative in (
+        "skills/story-setup/SKILL.md",
+        "skills/story-setup/references/deploy-codex.md",
+        "skills/story-setup/references/model-routing.md",
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(bad, encoding="utf-8")
+            require(
+                finding_codes(VALIDATOR.check_absent_rule(root, rule))
+                == {"duplicate-adapter-reference-fallback"},
+                "{} must reject a duplicate adapter reference fallback".format(relative),
+            )
+            path.write_text("把参考资料复制到 `.codex/skills/` 下的唯一路径。\n", encoding="utf-8")
+            require(
+                not VALIDATOR.check_absent_rule(root, rule),
+                "{} must accept the single canonical reference path".format(relative),
+            )
+
+
 def test_analyze_portability_guards() -> None:
     """Stage 6 的样本路径与 Stage 0 的目录块剔除都必须留在文档里。
 
@@ -1322,6 +1367,7 @@ def main() -> int:
     test_spawn_preflight_uses_agents_version_not_file_existence()
     test_reviewed_benchmark_wording_stays_removed()
     test_p1_deletion_guards()
+    test_setup_deployment_docs_share_the_adapter_reference_guard()
     test_analyze_portability_guards()
     test_rubric_parity_guard()
     test_issue_315_333_343_prompt_contracts()

@@ -17,6 +17,18 @@ assert_file() { [ -f "$1" ] || fail "required file missing: $1"; }
 assert_path() { [ -e "$1" ] || fail "required path missing: $1"; }
 assert_grep() { grep -Eq "$1" "$2" || fail "$3 ($2)"; }
 
+# 派发宿主对照在各 skill 的 references/agent-hosts.md（共享副本），SKILL.md 只留指针。
+# 读「SKILL.md + 它指向的 agent-hosts.md」，与 check-trae-runtime-routing.sh 同一约定。
+assert_grep_skill_with_hosts() {
+  local pattern="$1" skill_dir="$2" message="$3"
+  local skill_md="$skill_dir/SKILL.md" hosts_md="$skill_dir/references/agent-hosts.md"
+  if grep -q 'references/agent-hosts\.md' "$skill_md" && [ -f "$hosts_md" ]; then
+    cat "$skill_md" "$hosts_md" | grep -Eq "$pattern" || fail "$message ($skill_md + $hosts_md)"
+  else
+    grep -Eq "$pattern" "$skill_md" || fail "$message ($skill_md)"
+  fi
+}
+
 cd "$REPO_ROOT"
 
 echo "Codex adapter check"
@@ -436,9 +448,17 @@ echo "  OK Codex agent canonical reference path"
 assert_grep '\$story-setup|\$story-long-write|/skills' "$CODEX_DIR/AGENTS.md.tmpl" "Codex AGENTS template must mention skill invocation"
 assert_grep '\.codex/agents/\*\.toml' "$CODEX_DIR/AGENTS.md.tmpl" "Codex AGENTS template must mention custom agent location"
 assert_grep '\.codex/hooks\.json' "$CODEX_DIR/AGENTS.md.tmpl" "Codex AGENTS template must mention hooks location"
-assert_grep 'references/codex' skills/story-setup/SKILL.md "story-setup must document Codex references"
+# story-setup 入口按宿主只读一份部署文件；Codex 的清单、hooks 合并、AGENTS.md 与 trust 提示都在 deploy-codex.md。
+CODEX_DEPLOY_DOC="skills/story-setup/references/deploy-codex.md"
+assert_file "$CODEX_DEPLOY_DOC"
+assert_grep 'references/deploy-codex\.md' skills/story-setup/SKILL.md "story-setup entry must route codex to its deploy file"
+assert_grep 'references/codex' "$CODEX_DEPLOY_DOC" "story-setup must document Codex references"
 assert_grep 'target_cli:.*codex|codex.*target_cli' skills/story-setup/SKILL.md "story-setup must document codex target_cli"
-assert_grep '\.codex/agents|\.codex/hooks\.json' skills/story-review/SKILL.md "story-review must check Codex agents"
+assert_grep 'merge-codex-hooks\.py' "$CODEX_DEPLOY_DOC" "Codex deploy file must merge hooks through the helper"
+assert_grep 'references/codex/AGENTS\.md\.tmpl.*合并策略' "$CODEX_DEPLOY_DOC" "Codex deploy file must carry the AGENTS.md merge step, not only a manifest row"
+assert_grep 'references_dir` 写 `\.codex/skills/story-setup/references/agent-references' "$CODEX_DEPLOY_DOC" "Codex deploy file must set references_dir to .codex/skills"
+assert_grep 'trust' "$CODEX_DEPLOY_DOC" "Codex deploy file must keep the hook trust install-report prompt"
+assert_grep_skill_with_hosts '\.codex/agents|\.codex/hooks\.json' skills/story-review "story-review must check Codex agents"
 
 echo "  OK Codex docs/instruction anchors"
 echo ""

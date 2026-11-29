@@ -352,5 +352,26 @@ assert json.load(open(sys.argv[1], encoding="utf-8")) == {"version": 1, "hooks":
 PY
 echo "  OK disabled hook template for safe target removal"
 
+# story-setup 入口按宿主只读一份部署文件：TRAE 的清单、归属门、hooks 合并与运行时激活指针在
+# deploy-trae.md，减端在 retire-trae-workbuddy.md。运行时激活清单必须有指针指过去，否则部署
+# 只证明了文件齐全，没人去确认 TraeCode 会话真的加载了它们。
+TRAE_DEPLOY_DOC="skills/story-setup/references/deploy-trae.md"
+TRAE_RETIRE_DOC="skills/story-setup/references/retire-trae-workbuddy.md"
+assert_file "$TRAE_DEPLOY_DOC"
+assert_file "$TRAE_RETIRE_DOC"
+grep -q 'references/deploy-trae\.md' skills/story-setup/SKILL.md \
+  || fail "story-setup entry does not route trae to its deploy file"
+grep -q 'references/trae/runtime-activation\.md' "$TRAE_DEPLOY_DOC" \
+  || fail "TRAE deploy file does not point at the runtime activation checklist"
+grep -q '静态兼容，运行时未验证' "$TRAE_DEPLOY_DOC" \
+  || fail "TRAE deploy file must keep the unverified-runtime report wording"
+grep -q 'merge-trae-hooks\.py' "$TRAE_DEPLOY_DOC" \
+  || fail "TRAE deploy file must merge hooks through the helper"
+grep -q 'trae-core-ownership\.py' "$TRAE_DEPLOY_DOC" \
+  || fail "TRAE deploy file must classify shared-core ownership before replacing it"
+grep -q 'references/trae/hooks/disabled-hooks\.json' "$TRAE_RETIRE_DOC" \
+  || fail "TRAE removal must go through the disabled hook template"
+echo "  OK deploy/retire docs route to the adapter assets"
+
 echo ""
 echo "OK: TRAE Code adapter checks passed"

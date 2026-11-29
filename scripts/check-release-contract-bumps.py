@@ -14,6 +14,21 @@ from pathlib import Path
 
 CONTRACT_PATH = "scripts/current-contract.json"
 SETUP_SKILL_PATH = "skills/story-setup/SKILL.md"
+# The deployment protocol is split by host: SKILL.md keeps the shared flow and
+# each target_cli has references/deploy-<host>.md, plus three conditionally read
+# protocol files. They carry what SKILL.md used to, so a change to any of them
+# requires the same setup_skill_version bump. They still live under
+# skills/story-setup/references, so the agents_version requirement below is
+# unchanged for them.
+SETUP_PROTOCOL_DOC = re.compile(r"^skills/story-setup/references/deploy-[a-z0-9-]+\.md$")
+SETUP_PROTOCOL_PATHS = frozenset(
+    {
+        SETUP_SKILL_PATH,
+        "skills/story-setup/references/retire-trae-workbuddy.md",
+        "skills/story-setup/references/model-routing.md",
+        "skills/story-setup/references/opencode/agent-models.md",
+    }
+)
 AGENTS_PAYLOAD_PATHS = (
     ".codebuddy-plugin/plugin.json",
     "scripts/generate-workbuddy-adapter.py",
@@ -31,6 +46,10 @@ DOTTED_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 class GateError(RuntimeError):
     """An actionable release-gate failure."""
+
+
+def is_setup_protocol_path(path: str) -> bool:
+    return path in SETUP_PROTOCOL_PATHS or SETUP_PROTOCOL_DOC.fullmatch(path) is not None
 
 
 @dataclass(frozen=True)
@@ -198,7 +217,8 @@ def check_bumps(
     base_label: str,
 ) -> list[str]:
     failures: list[str] = []
-    setup_changed = SETUP_SKILL_PATH in paths
+    setup_changes = sorted(path for path in paths if is_setup_protocol_path(path))
+    setup_changed = bool(setup_changes)
     agents_changed = any(
         path == prefix or path.startswith(prefix + "/")
         for prefix in AGENTS_PAYLOAD_PATHS
@@ -212,9 +232,9 @@ def check_bumps(
         )
     elif setup_changed and current.setup_parts == base.setup_parts:
         failures.append(
-            "setup_skill_version must increase because {} changed relative to {} "
-            "(base {}, current {})".format(
-                SETUP_SKILL_PATH, base_label, base.setup_text, current.setup_text
+            "setup_skill_version must increase because the story-setup deployment "
+            "protocol changed relative to {} (base {}, current {}): {}".format(
+                base_label, base.setup_text, current.setup_text, ", ".join(setup_changes)
             )
         )
 

@@ -623,7 +623,44 @@ assert_grep 'from "\./lib/story_hook_core\.js"' "$ROOT/plugin.ts" "OpenCode plug
 # CI has no opencode CLI to actually load the plugin, so this is a structural proxy: the
 # deploy manifest must place the core under .opencode/plugins/lib/, never flat in
 # .opencode/plugins/ (a flat *.js there is auto-loaded by OpenCode as a broken second plugin).
-assert_grep '\.opencode/plugins/lib/story_hook_core\.js' "$REPO_ROOT/skills/story-setup/SKILL.md" "SKILL.md deploy manifest must target .opencode/plugins/lib/story_hook_core.js, not a flat .opencode/plugins/story_hook_core.js"
+# story-setup 入口按宿主只读一份部署文件：OpenCode 的清单、版本门在 deploy-opencode.md，
+# Agent 模型配置在它指向的 opencode/agent-models.md。
+OPENCODE_DEPLOY_DOC="$REPO_ROOT/skills/story-setup/references/deploy-opencode.md"
+OPENCODE_MODELS_DOC="$ROOT/agent-models.md"
+assert_file "$OPENCODE_DEPLOY_DOC"
+assert_file "$OPENCODE_MODELS_DOC"
+assert_grep 'references/deploy-opencode\.md' "$REPO_ROOT/skills/story-setup/SKILL.md" "story-setup entry must route opencode to its deploy file"
+assert_grep '\.opencode/plugins/lib/story_hook_core\.js' "$OPENCODE_DEPLOY_DOC" "OpenCode deploy manifest must target .opencode/plugins/lib/story_hook_core.js, not a flat .opencode/plugins/story_hook_core.js"
+assert_grep 'opencode --version' "$OPENCODE_DEPLOY_DOC" "OpenCode deploy file must keep the 2.x version gate"
+assert_grep 'opencode/agent-models\.md' "$OPENCODE_DEPLOY_DOC" "OpenCode deploy file must route agent model configuration to its file"
+# 模型缓存必须排在覆盖 .opencode/agents/ 之前：顺序反了，用户已配的 model: 就被 replace 抹掉。
+python3 - "$OPENCODE_DEPLOY_DOC" "$OPENCODE_MODELS_DOC" <<'PY' || fail "OpenCode deploy docs drifted (model cache order or tier table)"
+import re
+import sys
+from pathlib import Path
+
+deploy = Path(sys.argv[1]).read_text(encoding="utf-8")
+models = Path(sys.argv[2]).read_text(encoding="utf-8")
+steps = re.findall(r"^(\d+)\. \*\*([^*]+)\*\*", deploy, re.M)
+order = {name.split("（")[0]: int(number) for number, name in steps}
+assert "模型缓存" in order and "Agents" in order and "Agent 模型" in order, order
+assert order["模型缓存"] < order["Agents"] < order["Agent 模型"], order
+
+# 分级表是「哪级管哪些 agent」的唯一来源：三级合起来必须恰好是 8 张通用 agent，不重不漏。
+agents_dir = Path("skills/story-setup/references/opencode/agents")
+expected = {path.stem for path in agents_dir.glob("*.md")}
+tiers = {}
+for line in models.splitlines():
+    cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    if len(cells) >= 3 and cells[0] in {"低端", "中端", "高端"}:
+        tiers[cells[0]] = [name.strip() for name in cells[2].split(",")]
+assert set(tiers) == {"低端", "中端", "高端"}, tiers
+flat = [name for names in tiers.values() for name in names]
+assert len(flat) == len(set(flat)), flat
+assert set(flat) == expected, (sorted(set(flat) ^ expected))
+# 自动检测的主命令是 model.list，opencode models 只是回退；两处说法必须一致。
+assert "opencode api model.list" in models and "opencode models" in models
+PY
 assert_grep '正文' "$ROOT/plugin.ts" "OpenCode plugin must inspect prose targets"
 assert_grep '@opencode/plugin"' "$ROOT/plugin.ts" "OpenCode plugin must import OpenCode 2.x plugin types"
 # The shared prose-guard core (light net / outline guard / wordcount·landing·dup-title) deploys

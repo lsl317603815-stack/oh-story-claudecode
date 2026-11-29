@@ -205,12 +205,18 @@ echo "  OK plugin Agents (8 generated roles; bounded tools; no Claude-only inlin
 assert_grep '\$story-long-write|\$story-setup' "$ROOT/AGENTS.md.tmpl" 'ZCode AGENTS template must document $skill invocation'
 assert_grep 'oh-story 插件注册' "$ROOT/AGENTS.md.tmpl" "ZCode AGENTS template must route roles through plugin registration"
 assert_grep 'project custom agents unavailable.*solo' "$ROOT/AGENTS.md.tmpl" "ZCode AGENTS template must keep the capability-based solo fallback"
+# story-setup 入口按宿主只读一份部署文件；ZCode 的清单、config 合并与 hooks 互斥都在 deploy-zcode.md。
+ZCODE_DEPLOY_DOC="skills/story-setup/references/deploy-zcode.md"
+assert_file "$ZCODE_DEPLOY_DOC"
 assert_grep 'target_cli = zcode|target_cli.*zcode' skills/story-setup/SKILL.md "story-setup must document zcode target_cli"
-assert_grep 'references/zcode/config\.json\.patch' skills/story-setup/SKILL.md "story-setup manifest missing ZCode config patch"
+assert_grep 'references/deploy-zcode\.md' skills/story-setup/SKILL.md "story-setup entry must route zcode to its deploy file"
+assert_grep 'references/zcode/config\.json\.patch' "$ZCODE_DEPLOY_DOC" "story-setup manifest missing ZCode config patch"
 # 组合安装验证代理（CI 无 ZCode 运行时）：插件 manifest 与 workspace config 注册同一批 hooks，
 # 部署算法必须记录二者互斥（装插件则跳过 config hooks 合并），否则 PreToolUse/PostToolUse 双触发。
-assert_grep 'hooks 互斥' skills/story-setup/SKILL.md "story-setup must document the plugin/workspace hooks mutex (skip config hooks merge when plugin installed, avoid double-firing)"
-assert_grep '\.zcode/skills/story-setup/references/agent-references' skills/story-setup/SKILL.md "story-setup missing ZCode reference path"
+assert_grep 'hooks 互斥' "$ZCODE_DEPLOY_DOC" "story-setup must document the plugin/workspace hooks mutex (skip config hooks merge when plugin installed, avoid double-firing)"
+# 互斥的合格状态要可数：装了插件，workspace config 里这批注册就是 0 条。
+assert_grep '已装插件.*注册数为 0' "$ZCODE_DEPLOY_DOC" "ZCode deploy file must state the plugin branch as zero workspace hook registrations"
+assert_grep '\.zcode/skills/story-setup/references/agent-references' "$ZCODE_DEPLOY_DOC" "story-setup missing ZCode reference path"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -219,6 +225,11 @@ from pathlib import Path
 for skill in ('story', 'story-long-write', 'story-short-write', 'story-long-analyze', 'story-import', 'story-deslop', 'story-review'):
     path = Path('skills') / skill / 'SKILL.md'
     text = path.read_text(encoding='utf-8')
+    # 宿主派发说明在各 skill 的 references/agent-hosts.md（共享副本），SKILL.md 只留指针：
+    # 读「SKILL.md + 它指向的 agent-hosts.md」，与 check-trae-runtime-routing.sh 同一约定。
+    hosts = path.parent / 'references' / 'agent-hosts.md'
+    if 'references/agent-hosts.md' in text and hosts.is_file():
+        text += '\n' + hosts.read_text(encoding='utf-8')
     assert 'ZCode' in text and '插件' in text and '注册' in text, path
     assert 'ZCode 3.3.4' not in text, f'{path}: stale fixed-version solo routing'
 PY

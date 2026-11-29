@@ -33,7 +33,7 @@
 
 ## v49（新增 Google Antigravity 宿主 & 吸收原仓库 zenstory-ai v0.9.2–v0.10.1 修复）
 
-- `agents_version` 48 → 49、`setup_skill_version` 1.8.0 → 1.9.0：story-setup 可选目标端新增 `antigravity`（Google Antigravity IDE 与交互式 `agy`），移植自原仓库 zenstory-ai #377 / #396，按本线改造：部署 21 个 Skill 到 `.agents/skills/`（真实目录）、8 个专业 agent 到 `.agents/agents/<名>/agent.md`（由 Claude agent 卡确定性生成，含 `revision-governor`）、Always-On Rule `.agents/rules/oh-story.md`、hooks `.agents/hooks.json` 与 `.agents/hooks/`。Hook 写前先查修订门禁再查正文前置门，与 Claude / ZCode 同一判据；写后检测经会话 artifact 交给下一次 PreInvocation 注入。部署步骤见 `references/antigravity/deploy.md`。
+- `agents_version` 48 → 49、`setup_skill_version` 1.8.0 → 1.9.0：story-setup 可选目标端新增 `antigravity`（Google Antigravity IDE 与交互式 `agy`），移植自原仓库 zenstory-ai #377 / #396，按本线改造：部署 21 个 Skill 到 `.agents/skills/`（真实目录）、8 个专业 agent 到 `.agents/agents/<名>/agent.md`（由 Claude agent 卡确定性生成，含 `revision-governor`）、Always-On Rule `.agents/rules/oh-story.md`、hooks `.agents/hooks.json` 与 `.agents/hooks/`。Hook 写前先查修订门禁再查正文前置门，与 Claude / ZCode 同一判据；写后检测经会话 artifact 交给下一次 PreInvocation 注入。部署步骤见 `references/deploy-antigravity.md`（原 `references/antigravity/deploy.md`）。
 - 在 Antigravity 里正文由 Gemini 直接写：生成的是原生 `narrative-writer`，不是 Claude Code 侧把写手转给 agy 的转发器；Rule 也禁止在 Antigravity 里再调用 `agy`。启用了模型分工里“去 AI 味审查”的项目，去味审查任务由 Antigravity 主会话运行去味审查脚本交给方舟模型。
 - 可与 Claude Code 并存（`target_cli: claude-code,antigravity`）：两端各用各的目录（`.claude/` 与 `.agents/`），`references_dir` 保持原值。已有 `.agents/skills` 是 symlink（Codex / Reasonix 项目）时，迁移成真实目录前会先征得同意。
 - 同时合入原仓库 zenstory-ai/oh-story-claudecode v0.9.2–v0.10.1 的修复：`session-start.sh` 在 `/compact` 与 `/clear` 时不再提前清除 `.claude/.agents-pending-restart`；`story-architect` 各端模板与 `references/agent-references/` 补齐 `cross-book-recall.md`；`tracking_commit.py`、`chapter_candidate.py`、`tracking_audit.py`、`story_doctor.py` 支持直接传含 `.active-book` 的工作区根目录；起点扫榜标注整榜缺失推荐/热度数的榜单并保留其题材与字数结论；`story-cover` 支持无图像生成后端时的仅提示词模式；`story-release-package` 补齐番茄平台分版本约束。
@@ -266,6 +266,15 @@ canonical 中文主包由 18 个扩为 20 个 Skill：上游的 `story-explore`�
 - 定制 hook 如果调用了已删除的 `discover_book_dir()`，请改为 `discover_active_book()`。当前版不再保留该兼容别名。
 - `拆文库/` 的「未完成拆文」提醒按 `_progress.md` 的「最终状态」取值过滤：`completed` / `completed_with_errors` 不计入，其余取值与字段缺失、空文件、不可读一律按未完成上报。判定收在 `lib/common.sh` 的 `discover_incomplete_analyses()`。
 - 被动版本更新提醒按 24h 节流提示本身；取不到 GitHub 时写入负缓存，同一窗口内不重复请求。
+
+## 部署流程的迁移背景
+
+部署步骤本身写在 `SKILL.md` 与 `references/deploy-*.md` 里，只描述现在怎么做；下面是这些步骤背后的历史，排查旧项目时用。
+
+- **`追踪/上下文.md` 不由 story-setup 部署。** 早期版本会创建它；现在它是 `追踪/_tracking-state.json` 的派生视图，由写作 skill 自带的追踪事务工具在提交时渲染，story-setup 既不创建也不覆盖。
+- **`追踪/质检进度.md` 的旧手工表。** story-setup 只放一份占位模板。第一章接纳并 `chapter_candidate.py close` 后表格由接纳回执重建，项目里原有的手工勾选表会被原样改名存档为 `追踪/质检进度_旧版手工记录.md`。
+- **Codex hooks 只经 helper 合并。** v17 及更早的部署在 `.codex/hooks.json` 里直调 `story_codex_hook.py`，v18 起改为 `run-story-hook.sh` / `run-story-hook.cmd` launcher。按原始 `command` 字符串追加去重会让 v17 直调命令与 v18 launcher 双重注册，所以 `merge-codex-hooks.py` 按管理身份先移除全部已知注册、再追加当前模板。
+- **OpenCode 的 `opencode.json` 清理**见上方 v48；**模型分工从 `.claude/models/` 迁到 `.story/models/`** 见上方 v50。
 
 ## 升级步骤
 

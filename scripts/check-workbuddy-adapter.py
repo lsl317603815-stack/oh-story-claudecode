@@ -15,6 +15,18 @@ WB = ROOT / "skills/story-setup/references/workbuddy"
 DATA_AGENTS = ROOT / "skills/story-data-analyze/agents/workbuddy"
 DATA_ROLE_CARDS = ROOT / "skills/story-data-analyze/references/workbuddy-role-cards"
 MANIFEST = ROOT / ".codebuddy-plugin/plugin.json"
+# story-setup 的部署契约按宿主拆开：SKILL.md 留公共流程，WorkBuddy 的清单、算法、memory
+# 合并策略与安装报告提示在 deploy-workbuddy.md；减端在 retire-trae-workbuddy.md。
+SETUP_SKILL = ROOT / "skills/story-setup/SKILL.md"
+SETUP_REFERENCES = ROOT / "skills/story-setup/references"
+WB_DEPLOY_DOC = SETUP_REFERENCES / "deploy-workbuddy.md"
+SETUP_DEPLOYMENT_DOCS = (
+    SETUP_SKILL,
+    *sorted(SETUP_REFERENCES.glob("deploy-*.md")),
+    SETUP_REFERENCES / "retire-trae-workbuddy.md",
+    SETUP_REFERENCES / "model-routing.md",
+    SETUP_REFERENCES / "opencode/agent-models.md",
+)
 CANONICAL_SKILL_NAMES = {
     "browser-cdp",
     "story",
@@ -199,12 +211,21 @@ def main() -> int:
         require(set(metadata) == {"description", "argument-hint"}, f"unsupported command frontmatter: {name}")
         require(f"oh-story-managed: command/{name}" in body, f"missing managed marker: {name}")
         require(f"`{name}` Skill" in body, f"command does not route to its Skill: {name}")
-    setup_text = (ROOT / "skills/story-setup/SKILL.md").read_text(encoding="utf-8")
+    require(WB_DEPLOY_DOC.is_file(), "story-setup lacks the WorkBuddy deploy file")
+    require(
+        "references/deploy-workbuddy.md" in SETUP_SKILL.read_text(encoding="utf-8"),
+        "story-setup entry does not route workbuddy to its deploy file",
+    )
+    require(
+        len(SETUP_DEPLOYMENT_DOCS) == 14 and all(path.is_file() for path in SETUP_DEPLOYMENT_DOCS),
+        "story-setup deployment docs are incomplete (entry + 10 host files + 3 conditional files)",
+    )
+    setup_text = WB_DEPLOY_DOC.read_text(encoding="utf-8")
     for name in skills:
         project_name = f"/{name}"
         plugin_name = f"/oh-story:{name}"
         require(project_name != plugin_name, f"namespace collision for {name}")
-    for phrase in ("project 命令 `/story-*`", "plugin-only Skill `/oh-story:story-*`", "plugin manifest 不加载这批 Commands"):
+    for phrase in ("项目模式命令 `/story-*`", "plugin-only Skill `/oh-story:story-*`", "plugin manifest 不加载这批 Commands"):
         require(phrase in setup_text, f"story-setup lacks dual-mode namespace contract: {phrase}")
     print(f"  OK {len(skills)} project /name Commands vs plugin /oh-story:name Skills")
 
@@ -343,7 +364,7 @@ def main() -> int:
     require("{ continue: true, ...value }" in runner, "runner outputs lack top-level continue")
     boundary_files = (
         ROOT / "scripts/generate-workbuddy-adapter.py",
-        ROOT / "skills/story-setup/SKILL.md",
+        *SETUP_DEPLOYMENT_DOCS,
         *sorted(path for path in WB.rglob("*") if path.is_file()),
         *sorted(path for path in DATA_AGENTS.rglob("*") if path.is_file()),
         *sorted(path for path in DATA_ROLE_CARDS.rglob("*") if path.is_file()),
@@ -370,7 +391,7 @@ def main() -> int:
                 f"globalize reference outside the baseline language-route allowlist: {path.relative_to(ROOT)}",
             )
         if "SubagentStop" in text:
-            if path == ROOT / "skills/story-setup/SKILL.md":
+            if path in SETUP_DEPLOYMENT_DOCS:
                 bad_lines = [
                     line
                     for line in text.splitlines()

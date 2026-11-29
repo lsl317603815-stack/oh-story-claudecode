@@ -80,6 +80,33 @@ class AbsentRule:
     exempt_when: Optional[str] = None
 
 
+# story-setup 的部署契约按宿主拆开：SKILL.md 留公共流程，每个 target_cli 一份
+# references/deploy-<宿主>.md，另有三份只在特定条件下读取的部署说明。原先只扫 SKILL.md 的
+# 规则必须覆盖这一整组文件，否则挪进 deploy 文件的内容就脱离了守卫。
+STORY_SETUP_TARGET_CLIS = (
+    "claude-code",
+    "opencode",
+    "codex",
+    "antigravity",
+    "zcode",
+    "trae",
+    "workbuddy",
+    "openclaw",
+    "reasonix",
+    "generic",
+)
+STORY_SETUP_DEPLOYMENT_DOCS = (
+    "skills/story-setup/SKILL.md",
+    *(
+        "skills/story-setup/references/deploy-{}.md".format(host)
+        for host in STORY_SETUP_TARGET_CLIS
+    ),
+    "skills/story-setup/references/retire-trae-workbuddy.md",
+    "skills/story-setup/references/model-routing.md",
+    "skills/story-setup/references/opencode/agent-models.md",
+)
+
+
 LEGACY_RULES = (
     AbsentRule(
         "legacy-progress-branch",
@@ -118,7 +145,7 @@ LEGACY_RULES = (
         "duplicate-adapter-reference-fallback",
         "story-setup deploys one canonical reference path per adapter",
         r"同步复制到\s*`skills/[^`]+`\s*作为 fallback",
-        ("skills/story-setup/SKILL.md",),
+        STORY_SETUP_DEPLOYMENT_DOCS,
     ),
     AbsentRule(
         "opencode-old-reference-prefix",
@@ -1162,6 +1189,15 @@ def validate_repository(repo_root: Path, manifest: ContractManifest) -> List[Fin
         )
     setup_text = read_text(setup_skill) or ""
     findings.extend(sentinel_contract_findings(setup_text, manifest, setup_skill))
+    for relative in STORY_SETUP_DEPLOYMENT_DOCS:
+        if not (repo_root / relative).is_file():
+            findings.append(
+                Finding(
+                    "setup-deployment-doc-missing",
+                    "story-setup deployment doc is missing; host steps would be unreachable",
+                    repo_root / relative,
+                )
+            )
     findings.extend(marketplace_skill_version_findings(repo_root, "story-review"))
 
     for relative in SPAWN_CAPABLE_SKILLS:

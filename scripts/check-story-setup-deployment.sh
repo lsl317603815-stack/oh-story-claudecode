@@ -14,6 +14,25 @@ SKILL_DIR="$REPO_ROOT/skills/story-setup"
 HOOKS_DIR="$SKILL_DIR/references/templates/hooks"
 AGENT_REFS_DIR="$SKILL_DIR/references/agent-references"
 SKILL_FILE="$SKILL_DIR/SKILL.md"
+# 部署说明按宿主拆分：SKILL.md 留公共流程，每个 target_cli 的清单/算法/验证/报告提示
+# 在 references/deploy-<宿主>.md。断言跟着内容走：挪到哪份文件就读哪份。
+DEPLOY_HOSTS="claude-code opencode codex antigravity zcode trae workbuddy openclaw reasonix generic"
+deploy_file() {
+  printf '%s/references/deploy-%s.md' "$SKILL_DIR" "$1"
+}
+DEPLOY_CLAUDE="$(deploy_file claude-code)"
+DEPLOY_OPENCODE="$(deploy_file opencode)"
+DEPLOY_ANTIGRAVITY="$(deploy_file antigravity)"
+DEPLOY_ZCODE="$(deploy_file zcode)"
+DEPLOY_TRAE="$(deploy_file trae)"
+DEPLOY_WORKBUDDY="$(deploy_file workbuddy)"
+DEPLOY_OPENCLAW="$(deploy_file openclaw)"
+DEPLOY_REASONIX="$(deploy_file reasonix)"
+DEPLOY_GENERIC="$(deploy_file generic)"
+# 只在某个条件下才读的部署说明（减端、可选模型分工、OpenCode 模型配置）。
+RETIRE_DOC="$SKILL_DIR/references/retire-trae-workbuddy.md"
+MODEL_ROUTING_DOC="$SKILL_DIR/references/model-routing.md"
+OPENCODE_MODELS_DOC="$SKILL_DIR/references/opencode/agent-models.md"
 SETTINGS_FILE="$SKILL_DIR/references/templates/settings-hooks.json"
 CLAUDE_MERGE="$SKILL_DIR/scripts/merge-claude-settings.py"
 TRAE_DIR="$SKILL_DIR/references/trae"
@@ -53,6 +72,22 @@ assert_no_grep() {
   local message="$3"
   if grep -Eq "$pattern" "$file"; then
     fail "$message ($file)"
+  fi
+}
+
+# 派发宿主对照与版本提示在各 skill 的 references/agent-hosts.md（共享副本），SKILL.md 只留指针。
+# 断言读「SKILL.md + 它指向的 agent-hosts.md」，与 check-current-skill-contracts.py、
+# check-trae-runtime-routing.sh 同一约定；SKILL.md 没有指针时只读 SKILL.md。
+assert_grep_skill_with_hosts() {
+  local pattern="$1"
+  local skill_dir="$2"
+  local message="$3"
+  local skill_md="$skill_dir/SKILL.md"
+  local hosts_md="$skill_dir/references/agent-hosts.md"
+  if grep -q 'references/agent-hosts\.md' "$skill_md" && [ -f "$hosts_md" ]; then
+    cat "$skill_md" "$hosts_md" | grep -Eq "$pattern" || fail "$message ($skill_md + $hosts_md)"
+  else
+    grep -Eq "$pattern" "$skill_md" || fail "$message ($skill_md)"
   fi
 }
 
@@ -174,9 +209,9 @@ if command -v node >/dev/null 2>&1; then
   node --check "$HOOKS_DIR/story_hook_core.js" || fail "story_hook_core.js node syntax invalid"
   node --check "$HOOKS_DIR/story_hook_cli.js" || fail "story_hook_cli.js node syntax invalid"
 fi
-assert_grep '递归复制完整目录树|recursive' "$SKILL_FILE" "SKILL.md must require recursive hook deployment"
-assert_grep 'lib/common\.sh' "$SKILL_FILE" "SKILL.md must mention hooks/lib/common.sh"
-assert_grep 'lib/sentinel\.sh' "$SKILL_FILE" "SKILL.md must mention hooks/lib/sentinel.sh"
+assert_grep '递归复制完整目录树|recursive' "$DEPLOY_CLAUDE" "Claude deploy file must require recursive hook deployment"
+assert_grep 'lib/common\.sh' "$DEPLOY_CLAUDE" "Claude deploy file must mention hooks/lib/common.sh"
+assert_grep 'lib/sentinel\.sh' "$DEPLOY_CLAUDE" "Claude deploy file must mention hooks/lib/sentinel.sh"
 assert_grep 'TRAE_PROJECT_DIR' "$HOOKS_DIR/lib/common.sh" "Claude hook common library must yield when imported by TraeCode"
 assert_grep 'exit 0' "$HOOKS_DIR/lib/common.sh" "TraeCode-imported Claude hooks must exit successfully and silently"
 echo "  OK TS1 hook dependency completeness"
@@ -201,18 +236,73 @@ while IFS= read -r hookfile; do
 done < <(find "$HOOKS_DIR" -maxdepth 1 \( -name '*.sh' -o -name '*.js' \) -type f)
 echo "  OK TS1b session-start self-check lists all hook scripts and node cores"
 
-# TS2 — Deployment checklist/manifest parseability
-for header in 'Source path' 'Target path' 'Owner class' 'Merge mode' 'Validation check'; do
-  assert_grep "$header" "$SKILL_FILE" "deployment manifest missing column: $header"
+# TS2a — 按宿主拆分：入口把每个 target_cli 路由到它的 deploy 文件，每份文件都有完整的
+# 清单 / 算法 / 验证 / 报告提示。缺一份或入口漏路由，那个宿主就拿不到部署步骤；缺一节就是
+# 该宿主的行为在拆分时丢了。
+for host in $DEPLOY_HOSTS; do
+  host_file="$(deploy_file "$host")"
+  assert_file "$host_file"
+  assert_grep "references/deploy-$host\\.md" "$SKILL_FILE" "story-setup entry must route target_cli $host to its deploy file"
+  assert_grep '^# ' "$host_file" "deploy file must have a title: $host"
+  assert_grep "\`target_cli\` 含 \`$host\`" "$host_file" "deploy file must state which target_cli reads it: $host"
+  for section in '^## 部署清单' '^## .*部署算法' '^## 验证' '^## 安装报告必须提示'; do
+    assert_grep "$section" "$host_file" "deploy file $host missing section: $section"
+  done
+  # TS2 — Deployment checklist/manifest parseability（每个宿主的清单都要有这五列）
+  for header in 'Source path' 'Target path' 'Owner class' 'Merge mode' 'Validation check'; do
+    assert_grep "$header" "$host_file" "deployment manifest missing column in $host: $header"
+  done
 done
-for group in 'templates/hooks/' 'templates/rules' 'templates/agents' 'agent-references' 'settings-hooks\.json' 'CLAUDE\.md' '\.story-deployed'; do
-  assert_grep "$group" "$SKILL_FILE" "deployment manifest missing asset group: $group"
+deploy_file_count="$(find "$SKILL_DIR/references" -maxdepth 1 -name 'deploy-*.md' | wc -l | tr -d ' ')"
+[ "$deploy_file_count" = "10" ] || fail "story-setup must ship exactly 10 host deploy files (one per target_cli), found $deploy_file_count"
+# 条件文件：入口必须给出读取条件，文件本身必须在。
+assert_file "$RETIRE_DOC"
+assert_file "$MODEL_ROUTING_DOC"
+assert_file "$OPENCODE_MODELS_DOC"
+assert_grep 'references/retire-trae-workbuddy\.md' "$SKILL_FILE" "story-setup entry must route host removal to the retire file"
+assert_grep 'previous_targets.*trae.*workbuddy.*target_cli.*不含' "$SKILL_FILE" "story-setup entry must state when the retire file is read"
+assert_grep 'references/model-routing\.md' "$SKILL_FILE" "story-setup entry must route optional model routing to its file"
+assert_grep 'opencode/agent-models\.md' "$DEPLOY_OPENCODE" "OpenCode deploy file must route agent model configuration to its file"
+assert_grep 'references/trae/runtime-activation\.md' "$DEPLOY_TRAE" "TRAE deploy file must point at its runtime activation checklist"
+assert_grep 'references/workbuddy/runtime-activation\.md' "$DEPLOY_WORKBUDDY" "WorkBuddy deploy file must point at its runtime activation checklist"
+# deploy 文件按名字引用 SKILL.md 的公共规则（「递归复制安全预检」「通用 Agent 名册」…）。
+# 这种引用不是链接，static-check 验不了：SKILL.md 改了标题，指针就静默失效，所以在这里钉住。
+python3 - "$SKILL_FILE" "$RETIRE_DOC" "$MODEL_ROUTING_DOC" "$OPENCODE_MODELS_DOC" <<'PY' || fail "a deploy doc cites a SKILL.md section or shared term that SKILL.md does not define"
+import re
+import sys
+from pathlib import Path
+
+skill_file = Path(sys.argv[1])
+skill_text = skill_file.read_text(encoding="utf-8")
+headings = [
+    re.sub(r"^#+\s+", "", line).strip()
+    for line in skill_text.splitlines()
+    if re.match(r"^#{2,6}\s+", line)
+]
+docs = [*sorted((skill_file.parent / "references").glob("deploy-*.md")), *(Path(arg) for arg in sys.argv[2:])]
+cited = set()
+for doc in docs:
+    text = doc.read_text(encoding="utf-8")
+    for name in re.findall(r"SKILL\.md(?:\]\(\.\./SKILL\.md\))?「([^」]+)」", text):
+        cited.add((doc.name, name))
+assert cited, "deploy docs no longer cite SKILL.md sections by name; update this guard"
+for doc_name, name in sorted(cited):
+    assert any(name in heading for heading in headings), (doc_name, name, "no such SKILL.md heading")
+# 每份宿主文件开头都声明「按 SKILL.md 的同名定义执行」的那些词，SKILL.md 必须真的定义了。
+for term in ("canonical_root", "$PYBIN", "递归复制安全预检", "共享 hook core", "通用 Agent 名册", "canonical 中文主包 Skill 清单", "合并策略", "部署标记"):
+    assert term in skill_text, (term, "SKILL.md does not define a term the deploy docs rely on")
+PY
+echo "  OK TS2a host deploy files"
+
+for group in 'templates/hooks/' 'templates/rules' 'templates/agents' 'agent-references' 'settings-hooks\.json' 'CLAUDE\.md'; do
+  assert_grep "$group" "$DEPLOY_CLAUDE" "deployment manifest missing asset group: $group"
 done
+assert_grep '\.story-deployed' "$SKILL_FILE" "deployment manifest missing asset group: \\.story-deployed"
 assert_file "$SKILL_DIR/references/openclaw/AGENTS.md.tmpl"
 assert_file "$SKILL_DIR/references/generic/AGENTS.md.tmpl"
 assert_file "$SKILL_DIR/references/reasonix/AGENTS.md.tmpl"
 assert_file "$SKILL_DIR/references/zcode/AGENTS.md.tmpl"
-assert_file "$SKILL_DIR/references/antigravity/deploy.md"
+assert_file "$DEPLOY_ANTIGRAVITY"
 assert_file "$SKILL_DIR/references/antigravity/rules/oh-story.md"
 assert_file "$SKILL_DIR/references/antigravity/hooks/hooks.json"
 assert_file "$SKILL_DIR/references/antigravity/hooks/story_antigravity_hook.js"
@@ -245,40 +335,43 @@ assert_file "$REPO_ROOT/.codebuddy-plugin/plugin.json"
 # it deploys alongside plugin.ts as .opencode/plugins/lib/story_hook_core.js (lib/ subdir so it
 # escapes OpenCode's single-level .opencode/plugins/*.js plugin auto-discovery).
 assert_file "$SKILL_DIR/references/opencode/story_hook_core.js"
-assert_grep 'opencode/story_hook_core\.js' "$SKILL_FILE" "deployment manifest missing OpenCode shared prose-guard core"
-assert_grep 'references/openclaw/AGENTS\.md\.tmpl' "$SKILL_FILE" "deployment manifest missing OpenClaw AGENTS template"
-assert_grep 'OpenClaw skills-only|target_cli 含 openclaw' "$SKILL_FILE" "story-setup must document OpenClaw skills-only deployment"
-assert_grep 'references/generic/AGENTS\.md\.tmpl' "$SKILL_FILE" "deployment manifest missing generic AGENTS template"
-assert_grep 'target_cli 含 generic|通用 Web AI / 其他 Agent' "$SKILL_FILE" "story-setup must document generic Web AI deployment"
-assert_grep 'references/reasonix/AGENTS\.md\.tmpl' "$SKILL_FILE" "deployment manifest missing Reasonix AGENTS template"
-assert_grep 'Reasonix skills-only|target_cli 含 reasonix' "$SKILL_FILE" "story-setup must document Reasonix skills-only deployment"
-assert_grep 'references/antigravity/deploy\.md' "$SKILL_FILE" "story-setup must route antigravity to its deploy file"
+assert_grep 'opencode/story_hook_core\.js' "$DEPLOY_OPENCODE" "deployment manifest missing OpenCode shared prose-guard core"
+assert_grep 'references/openclaw/AGENTS\.md\.tmpl' "$DEPLOY_OPENCLAW" "deployment manifest missing OpenClaw AGENTS template"
+assert_grep 'OpenClaw skills-only|target_cli 含 openclaw' "$DEPLOY_OPENCLAW" "story-setup must document OpenClaw skills-only deployment"
+assert_grep 'references/generic/AGENTS\.md\.tmpl' "$DEPLOY_GENERIC" "deployment manifest missing generic AGENTS template"
+assert_grep 'target_cli 含 generic|通用 Web AI / 其他 Agent' "$DEPLOY_GENERIC" "story-setup must document generic Web AI deployment"
+assert_grep 'references/reasonix/AGENTS\.md\.tmpl' "$DEPLOY_REASONIX" "deployment manifest missing Reasonix AGENTS template"
+assert_grep 'Reasonix skills-only|target_cli 含 reasonix' "$DEPLOY_REASONIX" "story-setup must document Reasonix skills-only deployment"
+assert_grep 'references/deploy-antigravity\.md' "$SKILL_FILE" "story-setup must route antigravity to its deploy file"
+assert_no_grep 'references/antigravity/deploy\.md' "$SKILL_FILE" "story-setup must not point at the pre-split antigravity deploy path"
 assert_grep 'target_cli 含 antigravity|target_cli = antigravity' "$SKILL_FILE" "story-setup must document Antigravity deployment"
 assert_grep '\.agents/rules/oh-story\.md' "$SKILL_FILE" "story-setup must detect Antigravity by its exclusive rule file"
-assert_grep 'references/zcode/AGENTS\.md\.tmpl' "$SKILL_FILE" "deployment manifest missing ZCode AGENTS template"
+assert_grep 'references/zcode/AGENTS\.md\.tmpl' "$DEPLOY_ZCODE" "deployment manifest missing ZCode AGENTS template"
 assert_grep 'target_cli 含 zcode|target_cli = zcode' "$SKILL_FILE" "story-setup must document ZCode deployment"
-assert_grep '\.zcode/config\.json' "$SKILL_FILE" "story-setup must document ZCode config merge"
-assert_grep '不部署.*\.zcode/agents|不创建.*\.zcode/agents' "$SKILL_FILE" "story-setup must document ZCode agent boundary"
-assert_grep 'references/trae/AGENTS\.md\.tmpl' "$SKILL_FILE" "deployment manifest missing TRAE AGENTS template"
+assert_grep '\.zcode/config\.json' "$DEPLOY_ZCODE" "story-setup must document ZCode config merge"
+assert_grep '不部署.*\.zcode/agents|不创建.*\.zcode/agents' "$DEPLOY_ZCODE" "story-setup must document ZCode agent boundary"
+assert_grep 'references/trae/AGENTS\.md\.tmpl' "$DEPLOY_TRAE" "deployment manifest missing TRAE AGENTS template"
 assert_grep 'target_cli 含 trae|target_cli = trae' "$SKILL_FILE" "story-setup must document TRAE deployment"
-assert_grep '\.trae/skills/' "$SKILL_FILE" "story-setup must deploy native TRAE skills"
-assert_grep '\.trae/agents/' "$SKILL_FILE" "story-setup must deploy native TRAE subagents"
-assert_grep '\.trae/commands/' "$SKILL_FILE" "story-setup must deploy native TRAE commands"
-assert_grep '\.trae/rules/' "$SKILL_FILE" "story-setup must deploy native TRAE rules"
-assert_grep 'merge-trae-hooks\.py' "$SKILL_FILE" "story-setup must merge rather than replace TRAE hooks"
+assert_grep '\.trae/skills/' "$DEPLOY_TRAE" "story-setup must deploy native TRAE skills"
+assert_grep '\.trae/agents/' "$DEPLOY_TRAE" "story-setup must deploy native TRAE subagents"
+assert_grep '\.trae/commands/' "$DEPLOY_TRAE" "story-setup must deploy native TRAE commands"
+assert_grep '\.trae/rules/' "$DEPLOY_TRAE" "story-setup must deploy native TRAE rules"
+assert_grep 'merge-trae-hooks\.py' "$DEPLOY_TRAE" "story-setup must merge rather than replace TRAE hooks"
 assert_grep 'canonical 中文主包 Skill 清单' "$SKILL_FILE" "story-setup must define the fixed Chinese skill inventory"
 assert_grep '精确包含这 21 个可部署 Skill|canonical 21' "$SKILL_FILE" "story-setup must lock deployment to the canonical 21 Chinese skills"
-assert_grep 'copy-path-safety\.py.*same.*no-op|same.*no-op.*copy-path-safety\.py' "$SKILL_FILE" "TRAE recursive copies must treat identical source/target as a no-op"
-assert_grep 'TRAE 归属与备份门' "$SKILL_FILE" "TRAE deployment must back up managed assets before replacing them"
-assert_grep 'TRAE / WorkBuddy 固定 Agent 名册' "$SKILL_FILE" "TRAE/WorkBuddy deployment must use fixed Chinese Agent rosters"
-assert_grep 'TRAE 物理名册.*精确.*13 张|TRAE 名册固定为 13 张' "$SKILL_FILE" "TRAE must deploy exactly 13 Chinese Agent cards"
-assert_grep 'WorkBuddy 物理名册.*精确.*10 张|WorkBuddy 名册固定为 10 张' "$SKILL_FILE" "WorkBuddy must deploy exactly 10 Chinese Agent cards"
+assert_grep 'copy-path-safety\.py.*same.*no-op|same.*no-op.*copy-path-safety\.py' "$DEPLOY_TRAE" "TRAE recursive copies must treat identical source/target as a no-op"
+assert_grep 'TRAE 归属与备份门' "$DEPLOY_TRAE" "TRAE deployment must back up managed assets before replacing them"
+assert_grep '^## 通用 Agent 名册' "$SKILL_FILE" "TRAE/WorkBuddy deployment must use fixed Chinese Agent rosters"
+assert_grep '通用 Agent 名册' "$DEPLOY_TRAE" "TRAE deployment must build its roster on the shared general Agent roster"
+assert_grep '通用 Agent 名册' "$DEPLOY_WORKBUDDY" "WorkBuddy deployment must build its roster on the shared general Agent roster"
+assert_grep 'TRAE 物理名册.*精确.*13 张|TRAE 名册固定为 13 张' "$DEPLOY_TRAE" "TRAE must deploy exactly 13 Chinese Agent cards"
+assert_grep 'WorkBuddy 物理名册.*精确.*10 张|WorkBuddy 名册固定为 10 张' "$DEPLOY_WORKBUDDY" "WorkBuddy must deploy exactly 10 Chinese Agent cards"
 assert_grep 'target_cli 含 workbuddy|target_cli = workbuddy' "$SKILL_FILE" "story-setup must document WorkBuddy deployment"
-assert_grep '\.codebuddy/skills/' "$SKILL_FILE" "story-setup must deploy native WorkBuddy skills"
-assert_grep '\.codebuddy/agents/' "$SKILL_FILE" "story-setup must deploy native WorkBuddy agents"
-assert_grep '\.codebuddy/commands/' "$SKILL_FILE" "story-setup must deploy native WorkBuddy commands"
-assert_grep 'merge-workbuddy-settings\.py' "$SKILL_FILE" "story-setup must merge rather than replace WorkBuddy settings"
-assert_grep 'plugin.*project.*互斥|plugin/project.*互斥' "$SKILL_FILE" "story-setup must document WorkBuddy plugin/project hook mutex"
+assert_grep '\.codebuddy/skills/' "$DEPLOY_WORKBUDDY" "story-setup must deploy native WorkBuddy skills"
+assert_grep '\.codebuddy/agents/' "$DEPLOY_WORKBUDDY" "story-setup must deploy native WorkBuddy agents"
+assert_grep '\.codebuddy/commands/' "$DEPLOY_WORKBUDDY" "story-setup must deploy native WorkBuddy commands"
+assert_grep 'merge-workbuddy-settings\.py' "$DEPLOY_WORKBUDDY" "story-setup must merge rather than replace WorkBuddy settings"
+assert_grep 'plugin.*project.*互斥|plugin/project.*互斥' "$DEPLOY_WORKBUDDY" "story-setup must document WorkBuddy plugin/project hook mutex"
 python3 - "$WORKBUDDY_DIR/hooks/hooks.json" "$WORKBUDDY_DIR/hooks/project-hooks.json" "$WORKBUDDY_DIR/hooks/disabled-hooks.json" <<'PY' \
   || fail "WorkBuddy plugin/project Chinese hook templates drifted"
 import json, sys
@@ -303,13 +396,17 @@ assert [(event, matcher, command.rsplit(" ", 1)[-1]) for event, matcher, command
     (event, matcher, command.rsplit(" ", 1)[-1]) for event, matcher, command in managed(project)
 ]
 PY
-python3 - "$REPO_ROOT" "$SKILL_FILE" <<'PY' || fail "TRAE/WorkBuddy exact roster or Chinese-package boundary drifted"
+python3 - "$REPO_ROOT" "$SKILL_FILE" "$RETIRE_DOC" "$MODEL_ROUTING_DOC" "$OPENCODE_MODELS_DOC" <<'PY' || fail "TRAE/WorkBuddy exact roster or Chinese-package boundary drifted"
 import re
 import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
 skill_file = Path(sys.argv[2])
+# 部署契约 = SKILL.md + 每个宿主的 deploy 文件 + 条件文件；拆分前它们都在 SKILL.md 里。
+deploy_docs = sorted((skill_file.parent / "references").glob("deploy-*.md"))
+assert len(deploy_docs) == 10, [path.name for path in deploy_docs]
+deployment_docs = [skill_file, *deploy_docs, *(Path(arg) for arg in sys.argv[3:])]
 general = {
     "chapter-extractor", "character-designer", "consistency-checker",
     "narrative-writer", "revision-governor", "story-architect",
@@ -361,19 +458,48 @@ for directory in adapter_roots:
         if re.search(r"globalize", text, re.I):
             assert path in language_route_allowlist, path
 
-deployment = skill_file.read_text(encoding="utf-8")
-for pattern in (
-    r"story_globalize_gate_core", r"loadGlobalizeGates",
-    r"International[\\/]+(?:drafts|chapters)", r"project_extension_root",
-    r"managed-skill-ownership",
-):
-    assert not re.search(pattern, deployment, re.I), pattern
-assert not re.search(r"globalize", deployment, re.I), "deployment contract must not contain overseas runtime semantics"
-bad_subagent_stop = [
-    line for line in deployment.splitlines()
-    if "SubagentStop" in line and not re.search(r"不复制|不得出现", line)
-]
-assert not bad_subagent_stop, bad_subagent_stop
+for doc in deployment_docs:
+    deployment = doc.read_text(encoding="utf-8")
+    for pattern in (
+        r"story_globalize_gate_core", r"loadGlobalizeGates",
+        r"International[\\/]+(?:drafts|chapters)", r"project_extension_root",
+        r"managed-skill-ownership",
+    ):
+        assert not re.search(pattern, deployment, re.I), (doc.name, pattern)
+    assert not re.search(r"globalize", deployment, re.I), (
+        doc.name, "deployment contract must not contain overseas runtime semantics"
+    )
+    bad_subagent_stop = [
+        line for line in deployment.splitlines()
+        if "SubagentStop" in line and not re.search(r"不复制|不得出现", line)
+    ]
+    assert not bad_subagent_stop, (doc.name, bad_subagent_stop)
+
+
+# 名册只写一处：通用 8 张在 SKILL.md「通用 Agent 名册」，数据卡在各自宿主的 deploy 文件。
+# 文档里点名的名字必须与实际目录库存一致，否则单一来源本身就漂了。
+def names_on_line(path, marker):
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if marker in line]
+    assert len(lines) == 1, (path.name, marker, len(lines))
+    return lines[0]
+
+
+def backticked(text):
+    return set(re.findall(r"`([a-z][a-z0-9-]+)`", text))
+
+
+roster_line = names_on_line(skill_file, "8 张：")
+general_part, readonly_marker, readonly_part = roster_line.partition("其中只读 4 张：")
+assert readonly_marker, "SKILL.md general Agent roster must name its 4 read-only agents"
+assert backticked(general_part) == general, "SKILL.md general Agent roster drifted from the template inventory"
+readonly_names = backticked(readonly_part.split("。")[0])
+assert len(readonly_names) == 4 and readonly_names < general, readonly_names
+trae_doc = skill_file.parent / "references" / "deploy-trae.md"
+workbuddy_doc = skill_file.parent / "references" / "deploy-workbuddy.md"
+trae_line = names_on_line(trae_doc, "TRAE 数据名册精确为 5 张")
+assert backticked(trae_line.split("。")[0]) == trae_data, "deploy-trae.md data roster drifted"
+workbuddy_line = names_on_line(workbuddy_doc, "WorkBuddy 数据物理名册精确为 2 张")
+assert backticked(workbuddy_line.split("。")[0]) == workbuddy_data, "deploy-workbuddy.md data roster drifted"
 PY
 for managed_file in "$TRAE_DIR"/commands/*.md; do
   assert_grep 'oh-story-managed: command/' "$managed_file" "TRAE command is missing its ownership marker"
@@ -545,8 +671,8 @@ python3 "$TRAE_MERGE" --existing "$TMP_DIR/trae-disabled.json" --template "$TRAE
 cmp -s "$TMP_DIR/trae-disabled.json" "$TMP_DIR/trae-disabled-again.json" \
   || fail "TRAE managed-hook removal is not byte-idempotent"
 
-# 重部署时 sentinel 的 target_cli 是权威：不认它就会每次重问，且 skills-only 三端根本无从探测。
-assert_grep '已部署项目以 sentinel 里的值为准' "$SKILL_FILE" "story-setup must reuse the deployed target_cli on redeploy"
+# 重部署时部署标记（.story-deployed）的 target_cli 是权威：不认它就会每次重问，且 skills-only 三端根本无从探测。
+assert_grep '已部署项目以部署标记里的值为准' "$SKILL_FILE" "story-setup must reuse the deployed target_cli on redeploy"
 # metadata.openclaw 在 21 个 skill 上全都有，拿它判定会把 reasonix / generic 项目误认成 OpenClaw。
 assert_no_grep '中的 `metadata\.openclaw`' "$SKILL_FILE" "story-setup must not detect OpenClaw from the skills bundle it deploys itself"
 assert_grep '不作 OpenClaw 信号' "$SKILL_FILE" "story-setup must explain why metadata.openclaw is not a detection signal"
@@ -873,8 +999,8 @@ assert_grep 'TRACKING_REQUIRED_AGENTS_VERSION[[:space:]]*=[[:space:]]*28' "$HOOK
 assert_grep 'TRACKING_REQUIRED_AGENTS_VERSION[[:space:]]*=[[:space:]]*28' "$HOOKS_DIR/story_hook_cli.js" "Claude CLI tracking gate must activate at agents_version 28"
 assert_grep 'agents_version.*小于 `51`|版本 < 51' "$SKILL_DIR/SKILL.md" "story-setup redeploy branch must treat agents_version 49 as stale"
 assert_grep 'agents_version.*大于 `51`' "$SKILL_DIR/SKILL.md" "story-setup must stop before downgrading a newer deployment"
-assert_grep 'Notice: agents bundle 版本不匹配' "$REPO_ROOT/skills/story-review/SKILL.md" "story-review must surface an agents_version mismatch"
-assert_grep '大于 51 时额外提示先更新 oh-story-claudecode' "$REPO_ROOT/skills/story-review/SKILL.md" "story-review must tell newer deployments to update the package first"
+assert_grep_skill_with_hosts 'Notice: agents bundle 版本不匹配' "$REPO_ROOT/skills/story-review" "story-review must surface an agents_version mismatch"
+assert_grep_skill_with_hosts '大于 51 时额外提示先更新 oh-story-claudecode' "$REPO_ROOT/skills/story-review" "story-review must tell newer deployments to update the package first"
 assert_grep '^version:[[:space:]]*1\.11\.0$' "$SKILL_FILE" "story-setup frontmatter must match the deployed setup version"
 
 # Phase 1 自检的目录名单是硬编码的，必须与实际 references/ 子目录集合一致。
@@ -907,6 +1033,22 @@ for ref_dir in "$SKILL_DIR"/references/*/; do
 done
 ref_dir_count="$(find "$SKILL_DIR/references" -maxdepth 1 -mindepth 1 -type d | wc -l | tr -d ' ')"
 [ "$ref_dir_count" -eq 11 ] || fail "story-setup references/ now has $ref_dir_count subdirs (expected 11); update the Phase 1 self-check list and this assertion"
+# 拆分后部署步骤住在 references/deploy-*.md 与三份条件文件里：缺了它们宿主就没有步骤可执行，
+# 所以自检名单也要点到；反过来名单里点名的脚本/文件必须真在包里，否则完好的包被判残缺。
+case "$selfcheck_text" in
+  *'`references/deploy-*.md`'*) ;;
+  *) fail "story-setup Phase 1 self-check must also require the host deploy files" ;;
+esac
+for protocol_doc in references/retire-trae-workbuddy.md references/model-routing.md references/opencode/agent-models.md; do
+  case "$selfcheck_text" in
+    *"\`$protocol_doc\`"*) ;;
+    *) fail "story-setup Phase 1 self-check is missing deployment doc: $protocol_doc" ;;
+  esac
+done
+while IFS= read -r listed_path; do
+  [ -n "$listed_path" ] || continue
+  [ -f "$SKILL_DIR/$listed_path" ] || fail "story-setup Phase 1 self-check lists a file the package does not ship: $listed_path"
+done < <(printf '%s\n' "$selfcheck_text" | grep -oE '`(scripts|references)/[A-Za-z0-9_./-]+`' | tr -d '`')
 assert_grep '剧情/情绪模块\.md.*missing_primary_contract|missing_primary_contract.*剧情/情绪模块\.md' "$SKILL_DIR/references/templates/agents/story-explorer.md" "story-explorer must require the current emotion-module artifact"
 assert_grep '剧情/节奏\.md.*missing_primary_contract|missing_primary_contract.*剧情/节奏\.md' "$SKILL_DIR/references/templates/agents/story-explorer.md" "story-explorer must require the current rhythm artifact"
 assert_no_grep 'legacy_deconstruction|contract_version.*legacy|pre-v12' "$SKILL_DIR/references/templates/agents/story-explorer.md" "story-explorer must not keep legacy benchmark branches"
