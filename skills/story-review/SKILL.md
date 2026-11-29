@@ -197,15 +197,17 @@ full/lean 模式下，主会话必须把“审查基准包摘要”直接写进�
    node scripts/normalize-punctuation.js --check <正文文件...>
    node scripts/check-ai-patterns.js --check --fail-on=blocking <正文文件...>
    node scripts/check-degeneration.js --check --language=zh --fail-on=blocking <正文文件...>
+   node scripts/dialogue_drift_gate.js --current "{正文文件}" --history-dir "{正文目录}"
    ```
+   - `dialogue_drift_gate.js` 返回非零按 S2 `prose` 报告、不得通过；预警进入对白语义审查。
    - `check-style-hygiene.js` 的 blocking 合并进 `prose` S2：默认出版级策略只报告表情符号、颜文字、火星文、标点堆砌和不可见字符；若项目 `设定/文风.md` 明确选择对白弹性或逐类策略，按项目配置审查，不把作者已经授权的聊天体误判为 AI 味。
    - 将 `ellipsis`、`double-hyphen`、`markdown-divider` 结果作为 `format` findings 合并进报告。`em-dash` 破折号只采用 `check-ai-patterns.js` 的语义改写建议（见下条）；`normalize-punctuation.js` 报的同一位置 `em-dash` 在合并时去重丢弃，避免同处出现「机械替换」与「按功能改写」两条相互冲突的 finding。另外人工检查标点节奏是否通篇句号化或随机堆砌，脚本不替代语气判断。
-   - `check-ai-patterns.js` 的 findings 合并进 `prose`：severity=blocking 的类别一律按 S2（当前为 `voice-contrast` / `negation-parade` / `trailer-ending` / `trailer-summary`；类别清单认 `pattern-contracts.json` 的 status，已退役的 `not-is-comparison`／`reverse-not-is` 不再 blocking），修法直接采用检测器输出的建议（删否定铺垫/反差腔/排比否定/章尾预告腔/章尾状态总结句，直接写后项或具体动作）。`em-dash` 是 advisory：按 S3 提示，破折号按功能改成动作/短句/逗号/冒号，不一律改句号；项目文风明确禁用破折号时按项目规范升为 S2。
+   - `check-ai-patterns.js` 的 findings 合并进 `prose`：severity=blocking 的类别一律按 S2（当前为 `voice-contrast` / `negation-parade` / `trailer-ending` / `trailer-summary`；类别清单认 `pattern-contracts.json` 的 status，已退役的 `not-is-comparison`／`reverse-not-is` 不再 blocking），修法直接采用检测器输出的建议（删否定铺垫/反差腔/排比否定/章尾预告腔/章尾状态总结句，直接写后项或具体动作）。`em-dash` 是 advisory：逐处看功能，有截断、打断功能的保留不报；其余按 S3 提示，按功能改成动作/短句/逗号/冒号，不一律改句号；项目文风明确禁用破折号时按项目规范升为 S2。
    - 其余 prose findings 统一按 S4：只指出读感风险，不替代人工判断；功能性写法标 `[需复核]` 并保留。完整类别和修法见 `anti-ai-writing.md`。
    - `check-degeneration.js` 报告模型退化与中文正文语言泄漏，每条带 `severity: blocking|advisory`。非语言 blocking（复读/截断/tier1 工程词）作为 S1/S2 `prose` findings，修复建议是「重新生成该段，不是改写」；非语言 advisory（tier2 章节/歧义词）作为 S4。
    - 语言类 `language-leak` blocking 一律进入 `prose`：整句、整段或大范围漂移导致中文正文契约失效时标 S1，局部未授权泄漏标 S2。普通英文句/段、连续英文片段和裸英文词都要报告；URL、邮箱、Markdown 链接目标、文件路径/扩展名和行内/围栏代码等非叙事结构不是 finding，其他拉丁字母只有精确白名单命中时可保留。
    - 语言类 advisory 只有用户/项目设定明确授权，或命中 `.deslop-whitelist` 的完整 token / 完整短句精确登记时才能保留；否则仍作为 S2 `prose` finding 要求改回中文，不得降成普通 S4 读感建议。
-   - 这三个预检脚本只读；`story-review` **不修改正文、设定或大纲文件**，需要自动修复正文时建议转 `/story-deslop`。full / lean 模式只有下方「追踪文件维护」允许修改 `追踪/`；分批审查的所有模式都可按上方契约写 **{项目根}/.story-review/state.md**，solo 除该状态外不写项目内容。
+   - 以上预检脚本只读；`story-review` **不修改正文、设定或大纲文件**，需要自动修复正文时建议转 `/story-deslop`。full / lean 模式只有下方「追踪文件维护」允许修改 `追踪/`；分批审查的所有模式都可按上方契约写 **{项目根}/.story-review/state.md**，solo 除该状态外不写项目内容。
    - 默认 `--quote-mode keep`，不把知乎盐言短篇的 `「」` 当作问题；只有项目明确指定引号风格时才检查对应转换建议。
    - 这些脚本都是 `story-review` 的本地副本，不引用其他 skill 的文件。
 
@@ -331,13 +333,13 @@ full/lean 模式下，主会话必须把“审查基准包摘要”直接写进�
   可选补充参考：本 Skill 的 `story-review/references/anti-ai-writing.md`、`story-review/references/banned-words.md`、`story-review/references/quality-checklist.md`；若不可读，不影响审查。
   检查项：
   1. 是否存在禁用词/套话/陈词滥调，或“像/好像/仿佛/如同”式比喻成片堆叠？
-  2. 是否出现 AI 写作指纹、8 种 AI 写作模式（含模式 8 解释腔/上帝视角/安排感）或章末总结体？
+  2. 是否出现 AI 写作指纹、`anti-ai-writing.md` 列出的 AI 写作模式（含解释腔/上帝视角/安排感）或章末总结体？
   3. 格式是否合规（按戏剧单元/镜头自然断段、无机械字数切分、无空行、对话独立成行、主语节奏自然）？
-  4. 标点节奏是否匹配语气/人物声线：是否通篇句号化、随机堆砌问号/感叹号，或残留 `……`/`——` 硬造停顿？正文（含对话）里的破折号是否已清理？
+  4. 标点节奏是否匹配语气/人物声线：是否通篇句号化、随机堆砌问号/感叹号，或用 `……`/`——` 硬造停顿？有截断、打断等功能的破折号和省略号保留不报。
   5. 是否出现“这五个字 / 短短四字 / 三个字一落 / 八个字砸下去”等正文内具体字数表达？若统计口径不明、未见机器核对结果或无叙事必要，标为问题并建议改成非具体数字表达。
   6. 节奏是否均匀（有无连续多节无情绪变化）？
   7. 是否存在删掉无损的任务卡点或流程细节？若只是水/局部节奏问题标 S3；明显拖垮主线推进标 S2。
-  8. 身体部位同一词是否超 5 次？
+  8. 身体细节是否只在反复标注同一种情绪？按叙事功能判断，不按出现次数。
   9. AI味分级（轻度/中度/重度）及证据。
   10. 去 AI 补充复核：是否有作者解释总结/意义尾巴；是否连续堆精致戏剧反应短语；是否把已有手机/屏幕/公告/规则/证据载体改成叙述者解释；是否把任务卡点当成自然感或凑字数手段；是否机械删除了有功能的生活化/角色化比喻或短篇主观审判句。
   11. 是否出现普通英文句/段、连续英文片段或未授权裸英文词？整句/整段/大范围漂移标 S1 prose，局部泄漏标 S2 prose；URL、邮箱、路径、文件名和代码只有明确属于非叙事结构时不报；缩写/型号/剧情代号不得自动豁免，其他外语只在用户单独确认并命中 `.deslop-whitelist` 精确项时保留；HTML 标签/注释/实体按 prose 问题报告。
@@ -539,4 +541,4 @@ solo 同样按「报告面向作者」写；基础检查的逐项结果合并成
 
 - **去味语义模式治理 v1.1**：审查 [候选语义模式契约](references/pattern-contracts.json) 时默认按 advisory/S3 输出并附文本证据、可能功能与排除条件；单次命中不升为 blocking/S2，只有确定性脚本判 blocking 或违反项目明示规则才升级；声线趋同、节拍同构、动作后解释与跨章反应循环只做语义审计，不自动改文。
 - **中文正文语言与文风卫生审查**：审查前首跑 `node scripts/language_gate.js "{正文文件}"`（未授权拉丁字母 token 均按 `language-leak blocking` 阻止通过、不计入 AI 味分档；仅机械保护非叙事 URL/邮箱/路径/文件名/代码，其他外语须用户单独确认并在 `.deslop-whitelist` 精确登记，HTML 标记一律阻断）；通过后跑 `node scripts/check-style-hygiene.js --check --fail-on=blocking "{正文文件}"`（按 [正文文风卫生门](references/style-hygiene.md) 与 `设定/文风.md` 审查，有功能的 `？！`/`……` 不报）。
-- **适度对白语义审查**：参照 [适度对白技巧](references/dialogue-craft-moderate.md)、[对白归属标记漂移](references/dialogue-attribution-drift.md) 与 [对白卡 schema](references/dialogue-scene-card.schema.json)，先跑 `node scripts/dialogue_drift_gate.js --current "{正文文件}" --history-dir "{正文目录}"`（机械 Gate 非零不得通过，预警进入语义审查：核对人物语言策略差异、动作独立价值、潜台词尺度与多人场景清晰度，允许简单“说/问”）。
+- **适度对白语义审查**：参照 [适度对白技巧](references/dialogue-craft-moderate.md)、[对白归属标记漂移](references/dialogue-attribution-drift.md) 与 [对白卡 schema](references/dialogue-scene-card.schema.json)，对白漂移门已在 Phase 1 确定性预检里运行（机械 Gate 非零不得通过，预警进入语义审查：核对人物语言策略差异、动作独立价值、潜台词尺度与多人场景清晰度，允许简单“说/问”）。

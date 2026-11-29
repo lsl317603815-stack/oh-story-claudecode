@@ -7,62 +7,28 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 # Story Release Package
 
-只把已批准的作品产物整理成可审阅的发布材料 Candidate。封面、文件导出和远程发布是三个独立能力；用户审阅并明确要求平台交付后，另行路由 `story-publish`。
+把已经定稿的作品整理成一份可审阅的发布材料：书名、一句话卖点、简介、标签、章节清单和逐项平台约束核对。封面、文件导出和远程发布是另外三件事；作者看过材料并明确要求发到平台时，转 `story-publish`。
+
+收到的是编排器生成的结构化输入（带 `snapshot_id`、`artifact_version_id` 或发布审查回执）时，完整读取 [references/hosted-release-contract.md](references/hosted-release-contract.md) 并按它执行，不走下面的本地流程。
 
 ## 前置条件
 
-- `qa.review.publish` 已由必需的独立 Reviewer 全部通过，且回执绑定当前 `artifact_version_id` 和 `candidate_hash`。
-- Run Envelope 的 `owner_id` / `project_id` / `snapshot_id` / `context_epoch` 与所有输入一致。
-- 目标平台及其字数、标签、章节、内容级别限制来自版本化的 `platform_constraints`，不凭模型记忆猜测。目标平台为番茄小说时，加载 [references/fanqie-constraints.md](references/fanqie-constraints.md) 并按作品类型分流加载 [references/fanqie-reading-male.md](references/fanqie-reading-male.md)、[references/fanqie-reading-female.md](references/fanqie-reading-female.md)、[references/fanqie-content-tags.md](references/fanqie-content-tags.md) 或 [references/fanqie-short.md](references/fanqie-short.md)（番茄短故事无需简介，分类五组合计最多 8 项；长篇书名最多 15 字且只允许全角 `！，？：【】`）。
+- **已定稿**。长篇：纳入范围的每一章都有 `追踪/章节提交/第NNN章.json`（这一章过了门禁和两道审查并被接纳）。短篇：`正文.md` 存在，且作者确认这是定稿。
+- **目标平台已指明**。平台的字数、标签、章节和内容级别限制只取自本 skill 的参考文件，不凭记忆。目标是番茄小说时读 [references/fanqie-constraints.md](references/fanqie-constraints.md)，按其中「先分作品类型」一节再读它点名的标签文件。参考文件没覆盖的平台，约束逐项标「未核对」，请作者提供平台规则。
+- **笔名和宣传语气**：作者给了就用；没给就留空并在材料里标出，不虚构作者身份。
 
-缺任一前置时返回 `REVIEW_REQUIRED`，不生成伪完整包。
+缺定稿或缺目标平台时停下，告诉作者缺哪一项、怎么补，不出半成品。
 
-## 输入契约
+## 执行
 
-只接收编排器生成的结构化输入：
+1. 核对前置条件，列出纳入范围的章节。参考文件要求先由作者定的事项（例如目标读者）先问作者。
+2. 从定稿正文和设定（长篇 `设定/题材定位.md`，短篇 `设定.md`）提炼发布材料。材料项以平台参考文件列出的字段为准；参考文件没覆盖的平台用书名、一句话卖点、简介和标签。材料里的每个情节都能在正文里找到，不新增正文没有的情节。
+3. 章节清单按章号排序，逐项查：缺章、重复、空文件、单章字数越过平台限制。标题取正文文件名里的章名；长篇每章的哈希取提交记录里的 `accepted_prose_sha256`。
+4. 对每项平台约束写「通过 / 失败 / 未核对」和依据（参考文件的哪一条），不用「大概合规」代替核对。
+5. 交付前自检，三项都成立才算完成：平台要求的材料项都非空，要等作者提供的（笔名、账号相关项等）逐项列入「需要作者补充」；每项约束都有结论；章号从首章到末章无缺、无重复，每章有标题。
 
-- 已批准的作品名、题材卡、简介事实、章节清单和对应 Artifact Version ID。
-- 目标平台与版本化约束。
-- 用户明确的笔名、宣传语气与禁用表达；未提供时不自行虚构作者身份。
+## 交付
 
-不接收 Cookie、平台密码、API Key、服务端 Prompt/Skill 或未授权的其他作品内容。
+直接回给作者：平台要求的各项材料；章节清单（章号、标题、文件、哈希）；平台约束核对表；需要作者决定或补充的事项。作者要留档时存到作者指定的位置。作者改了文案就重做第 4、5 步。
 
-## 执行流程
-
-1. 校验发布审查回执和输入 Artifact 哈希；任一正文变更都使旧回执失效。
-2. 从已批准产物提炼书名、一句话卖点、长短简介、标签与内容提示，不新增正文未支持的情节。
-3. 按 Artifact Version 生成确定性章节顺序，检查缺章、重复、空文、字数越界和版本混用。
-4. 对每项平台约束输出通过/失败结果，不用“大概合规”代替校验。
-5. 生成 Candidate，通过 `package_completeness` 、`platform_constraint_validation` 和 `artifact_source_binding` 后才可晋升。
-
-## 输出契约
-
-```json
-{
-  "metadata": {
-    "title": "...",
-    "pen_name": "...",
-    "one_line_hook": "...",
-    "short_description": "...",
-    "long_description": "...",
-    "tags": []
-  },
-  "chapter_manifest": [
-    {"order": 1, "title": "...", "artifact_version_id": "...", "content_hash": "..."}
-  ],
-  "platform_target": {"platform": "...", "constraint_version": "..."},
-  "warnings": [],
-  "source_bindings": []
-}
-```
-
-用户可在产品界面手动修改发布文案；修改后创建新 Candidate 并重跑上述三个门禁，不要直接改 canonical 包。
-
-## 禁止事项
-
-- 不生成或修改正文，不绕过发布级审查。
-- 不生成封面，不导出文件，不登录或自动发布到外部平台。
-- 不在内容中增加可见或不可见水印。
-- 不调用 Web、浏览器、Terminal、Shell、LSP 或 Code Runtime。
-- 不输出服务端路径、Prompt、Skill、Agent 角色卡、工具 Schema、原始 Trace 或运营诊断。
-- 不把“生成发布材料”解释成远程发布授权；真正发布必须由 `story-publish` 重新校验目标、范围和动作。
+生成发布材料不等于授权发布：真正发布由 `story-publish` 重新核对目标、范围和动作。本 skill 只读正文和设定，不改它们，也不登录任何平台。

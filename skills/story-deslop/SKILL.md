@@ -125,21 +125,14 @@ AI味不按语法错误处理，也不需要"修正"。它属于风格问题：�
 
 长篇章节在作者接纳前的去味审查不走下面的文件模式：由 story-long-write 的 `chapter_candidate.py run-deslop`（启用模型分工时）或 `review-packet --kind deslop` + `attest` 执行，工作副本在该章候选运行目录里，写回后重跑全部门禁（见 story-long-write 的章节候选协议）。本文件模式用于作者自己的已成稿和独立去味请求。
 
-文件模式必须先创建候选运行：
+文件模式必须先创建候选运行，`--scope` 和 `--intensity` 按上面的默认规则填（已成稿 `in-place` + `minimal`，本轮刚生成的章节 `bounded` + `standard`）：
 
 ```bash
 for PYBIN in python3 python py; do "$PYBIN" -c "" 2>/dev/null && break; done
-"$PYBIN" scripts/deslop_guard.py init "{正文文件}" --project-root "{项目根目录}" --scope bounded --intensity standard
+"$PYBIN" scripts/deslop_guard.py init "{正文文件}" --project-root "{项目根目录}" --scope {edit_scope} --intensity {rewrite_intensity}
 ```
 
-脚本在 `.story-deslop/runs/{run-id}/` 创建运行清单、源文快照、候选稿和保护账本。先补全人物、伏笔、信息差和声线字段，只编辑候选稿。完成后运行：
-
-```bash
-for PYBIN in python3 python py; do "$PYBIN" -c "" 2>/dev/null && break; done
-"$PYBIN" scripts/deslop_guard.py diff "{run-dir}"
-"$PYBIN" scripts/deslop_guard.py check "{run-dir}"
-"$PYBIN" scripts/deslop_guard.py apply "{run-dir}" --confirm APPLY
-```
+脚本在 `.story-deslop/runs/{run-id}/` 创建运行清单、源文快照、候选稿（`candidate` 加源文件扩展名）和保护账本 `protection-ledger.json`。先补全账本里的人物、伏笔、信息差和声线字段；此后到「逐项清除」结束只编辑候选稿，源文件由 Phase 3 末尾的 `apply` 写回。
 
 用户已经明确要求修改该文件时，当前请求视为应用授权。若执行中准备扩大 `edit_scope` 或升级到 `aggressive`，必须先说明后果并重新取得授权。脚本不修改追踪文件。交互贴文模式不落盘，但必须在内存中建立同样的保护账本和三轴决策。
 
@@ -181,12 +174,14 @@ node scripts/language_gate.js <正文文件...>
 node scripts/check-style-hygiene.js --check --fail-on=blocking <正文文件...>
 node scripts/check-ai-patterns.js --check --fail-on=blocking <正文文件...>
 node scripts/check-degeneration.js --check --language=zh --fail-on=blocking <正文文件...>
+node scripts/dialogue_drift_gate.js --current "{正文文件}" [--history-dir "{正文目录}"]
 "$PYBIN" scripts/deslop_guard.py scan <正文文件...>
 "$PYBIN" scripts/prose_metrics.py <正文文件...>
 "$PYBIN" scripts/voice_profile.py check --project "{项目目录}" --candidate "{候选正文}"
 "$PYBIN" scripts/chapter_shape_gate.py --project "{项目目录}" --candidate "{候选正文}" --chapter {N} --window 6
 ```
 
+- `dialogue_drift_gate.js` 查对白归属是否退化成连续逐句报幕：长篇章节带 `--history-dir`（本书 `正文/`），候选稿文件名没有章号时改传 `--chapter N --project {项目根}`；返回非零先回到命中处按 `references/dialogue-attribution-drift.md` 改，再复扫。
 - `check-ai-patterns.js` 与 `deslop_guard.py scan` 按语料验证规则表执行，表层规则一律只告警并给候选位置，没有 blocking，也不改写。阈值从正文所在目录向上找最近的 `.deslop-thresholds.json`，找不到回退 [仓内缺省阈值表](references/deslop-thresholds.default.json) 并在输出里标注；写手模型族已知时加 `--writer-family`。`scan` 用 `scripts/corpus_rules/` 的同口径检测器跑全量表层规则，`check-ai-patterns.js` 覆盖其中的章级阈值、待定句式和读感提示。
 - `rule-threshold`（破折号、「猛地」超题材池 P90）附候选位置，逐处看有没有无功能的；`deficit-floor`（感叹号、问号、叙述问句、口语连接词低于 P10）只提示写作提示可能压过头，不补字；`family-hint` 只对 claude／豆包写手提示比喻密度。
 - 待定句式（`voice-contrast` / `negation-parade` / `trailer-ending` / `trailer-summary` / `formulaic-parallelism` / 抽象总结 / 解释链）逐处 advisory，读语境后再决定；工整并列会扫描台词，不能因为 hook 对台词豁免就跳过。已退役的 `not-is-comparison` / `reverse-not-is` / 套词密度 / 比喻密度默认不输出，`--include-retired` 只供对照。
@@ -240,12 +235,20 @@ node scripts/check-degeneration.js --check --language=zh --fail-on=blocking <正
 
 Pass F 未通过时禁止进入 Pass R；保真优先级高于去味彻底度。
 
+**文件模式的顺序**：候选稿改完后运行 `diff`，它生成 Pass R 要读的 `changed-spans.json`；随后做 Pass F、Pass R（执行者是子代理时，由主会话收回后运行 `diff` 并按改动区复核 Pass R）。两个 Pass 都通过后运行 `check`，返回零才运行 `apply`；`apply` 成功后源文件才被改写，本阶段到此完成。
+
+```bash
+"$PYBIN" scripts/deslop_guard.py diff "{run-dir}"
+"$PYBIN" scripts/deslop_guard.py check "{run-dir}"
+"$PYBIN" scripts/deslop_guard.py apply "{run-dir}" --confirm APPLY
+```
+
 #### Agent 调用：narrative-writer（去AI味执行）
 
 「证据分层与处置决策」完成后，按以下顺序选择执行路径：
 
 1. **已在 narrative-writer 子代理内**：按选定的 Gate 范围 inline 执行，不再 spawn（嵌套 spawn 会被静默降级）。
-2. **未在子代理内且按顶部「Agent 兼容性」确认当前宿主存在 `narrative-writer`**：按当前宿主的调用方式派发同名 agent（WorkBuddy plugin-only 未返回 `oh-story:narrative-writer` 时转第 3 条），任务正文为：`项目目录：{dir}\n任务描述：去AI味\n检查范围：{待处理的正文文件}\n问题分布：{issue_density}\n改写力度：{rewrite_intensity}\n修改范围：{edit_scope}\nGate 范围：{实际选定的 Gate；用户指定的范围优先，只在此范围内改}\n作者偏好：{调用方已有的作者习惯 lines；无则写无}\n检查分工：你负责本次语义去味与 Pass F/Pass R；确定性复扫由主会话对最终落盘文件执行，不在子代理内重复\n证据层：{确定性硬门/局部语境/跨章结构发现}\n删除优先：每条问题先判能否删除——删后不丢伏笔/钩子/角色/情节/人物记忆/情绪承接/因果锚点/必要信息/必要转折的直接删，会丢才进 Gate 润色；看似解释/评价但承担小连贯的句子，压成白话承接、动作或物件锚点，不机械删除；已有任务/手续/物件/证据缺口可以压成角色当下要处理的具体卡点，但不新增原文没有的事件链；删除服从本轮改写力度上限与字数下限，跌破下限改降AI重写。\n针线活与认知对齐：优先做词或短语级微创，不把单句当孤立考题整句推倒重来，保留句首“以旧带新”的承接搭扣；高密度抽象名词堆解压回“具体人物主语+日常动作动词”微句，主谓长隔断归位，无生命/抽象主语不配活人感知或意志动词；远距重提旧物/旧事时顺手带两三个字具体状态锚点搭台阶；多句段落保持主核（核心推进）与卫星（环境/微反应）的主次落差。\n模式处理：按 references/anti-ai-writing.md 的问题模式目录执行；模式 8（解释腔/上帝视角/安排感）归入 Gate G；结构信号只输出证据，不自动重排。相邻段重复表达同一信息/动作/情绪时，按 Gate C/D 合并去重；如改后明显变薄，恢复原文中有功能的信息或重表达既有信息，不新增原文没有的情节、设定、关系或时间线。`
+2. **未在子代理内且按顶部「Agent 兼容性」确认当前宿主存在 `narrative-writer`**：按当前宿主的调用方式派发同名 agent（WorkBuddy plugin-only 未返回 `oh-story:narrative-writer` 时转第 3 条），任务正文为：`项目目录：{dir}\n任务描述：去AI味\n检查范围：{文件模式填候选稿路径 {run-dir}/candidate{扩展名}，只改这个文件；贴文模式填待处理文本}\n问题分布：{issue_density}\n改写力度：{rewrite_intensity}\n修改范围：{edit_scope}\nGate 范围：{实际选定的 Gate；用户指定的范围优先，只在此范围内改}\n作者偏好：{调用方已有的作者习惯 lines；无则写无}\n检查分工：你负责本次语义去味与 Pass F/Pass R；确定性复扫由主会话对最终落盘文件执行，不在子代理内重复\n证据层：{确定性硬门/局部语境/跨章结构发现}\n删除优先：每条问题先判能否删除——删后不丢伏笔/钩子/角色/情节/人物记忆/情绪承接/因果锚点/必要信息/必要转折的直接删，会丢才进 Gate 润色；看似解释/评价但承担小连贯的句子，压成白话承接、动作或物件锚点，不机械删除；已有任务/手续/物件/证据缺口可以压成角色当下要处理的具体卡点，但不新增原文没有的事件链；删除服从本轮改写力度上限与字数下限，跌破下限改降AI重写。\n针线活与认知对齐：优先做词或短语级微创，不把单句当孤立考题整句推倒重来，保留句首“以旧带新”的承接搭扣；高密度抽象名词堆解压回“具体人物主语+日常动作动词”微句，主谓长隔断归位，无生命/抽象主语不配活人感知或意志动词；远距重提旧物/旧事时顺手带两三个字具体状态锚点搭台阶；多句段落保持主核（核心推进）与卫星（环境/微反应）的主次落差。\n模式处理：按 references/anti-ai-writing.md 的问题模式目录执行；模式 8（解释腔/上帝视角/安排感）归入 Gate G；结构信号只输出证据，不自动重排。相邻段重复表达同一信息/动作/情绪时，按 Gate C/D 合并去重；如改后明显变薄，恢复原文中有功能的信息或重表达既有信息，不新增原文没有的情节、设定、关系或时间线。`
 3. **agent 不存在或 spawn 失败**：主线程按同一 Gate 范围 inline 执行。
 
 无论哪条路径，主会话最后都对最终落盘文件跑「确定性收尾」的复扫，不因执行者已自检而跳过。
@@ -302,7 +305,6 @@ Pass F 未通过时禁止进入 Pass R；保真优先级高于去味彻底度。
 
 替换规则：
 - 确需改时换成具体动作/细节描写，不简单换成另一个形容词
-- 要用"展示"替代"告诉"
 
 示例（套话成片时）：
 - ❌ "眼中闪过一丝不易察觉的悲伤" → ✅ "他垂下眼"
@@ -392,10 +394,10 @@ Pass F 未通过时禁止进入 Pass R；保真优先级高于去味彻底度。
 AI写的对话特征：每句话都信息完整、逻辑清晰、表达精准。
 
 处理方法：
-- 加入口语化表达（"嗯""哦""行吧"）
-- 适当打断对话（角色可以答非所问）；对话被打断或拖长时优先看本书既有声线，可用动作、换行、短句或低频有功能的停顿标点
-- 用动作穿插对话（"她喝了口水。'然后呢？'"）
-- 删掉解释性对话（角色不会把自己的动机说清楚）
+- 删掉重复上句和解释性的话（角色不会把自己的动机说清楚）
+- 书面腔改回这个角色本来会说的话：对照本书既有声线，原句承载的信息留着
+- 对话被打断或拖长时优先看本书既有声线，可用动作、换行、短句或低频有功能的停顿标点
+- 动作穿插只用场上已有的动作（"她喝了口水。'然后呢？'"）
 - Gate B 同样检查台词：连续工整否定、`至于X不X，怎么X`、同动词 `不V A，不V B` 不能因脚本的台词豁免而漏审；有明确人物/任务功能才保留
 - 不为凑比例硬扩台词；番茄对话占比随题材波动，台词只在角色此刻真会说、必须说时增加
 - 口误、停顿、粗话和重复要服务人物身份与情绪，不作为“真人感”装饰批量添加
@@ -408,7 +410,7 @@ AI写作的结尾特征：总想总结、升华、点题（表层规则待定，
 处理方法：
 - 删掉总结性语句
 - 用动作/场景收尾，不要用感慨收尾
-- 如果结尾有"他知道...""这一刻..."→ 基本可以删
+- 结尾的"他知道...""这一刻..."：替读者总结就删；是剧情关键认知就留（同上方句式表「他/她知道...」一行）
 
 #### 门禁 G：去解释腔/上帝感/安排感
 
@@ -427,13 +429,14 @@ AI写作的结尾特征：总想总结、升华、点题（表层规则待定，
 
 ### Phase 4：确定性收尾（文件模式）
 
-当输入是正文文件路径，且「逐项清除」已落盘修改后，**先**复跑独立语言门，通过后再做句式/段落复扫，**最后**只清理确定性格式问题；项目明确要求统一停顿标点时才启用 `--pause-mode normalize`：
+当输入是正文文件路径，且候选稿已由 `apply` 写回源文件后，**先**复跑独立语言门，通过后再做句式/段落复扫，**最后**只清理确定性格式问题；项目明确要求统一停顿标点时才启用 `--pause-mode normalize`：
 
 ```bash
 node scripts/language_gate.js <正文文件...>
 node scripts/check-style-hygiene.js --check --fail-on=blocking <正文文件...>
 node scripts/check-ai-patterns.js --check --fail-on=blocking <正文文件...>
 node scripts/check-degeneration.js --check --language=zh --fail-on=blocking <正文文件...>
+node scripts/dialogue_drift_gate.js --current "{正文文件}" [--history-dir "{正文目录}"]
 "$PYBIN" scripts/prose_metrics.py <正文文件...>
 "$PYBIN" scripts/voice_profile.py check --project "{项目目录}" --candidate "{候选正文}"
 "$PYBIN" scripts/chapter_shape_gate.py --project "{项目目录}" --candidate "{候选正文}" --chapter {N} --window 6
@@ -490,7 +493,7 @@ node scripts/normalize-punctuation.js --pause-mode normalize <正文文件...>
 {标 [需复核] 的地方：原文 + 为什么没动或拿不准；没有就写"无"}
 
 ### 润色后全文
-{**文件模式（默认；章节/正文文件、批量与长篇去AI）**：通过 Edit/Write 直接改写落盘，写明改了哪个文件，本节只回 ≤200 字代表性片段，不向父会话返回全文。**文本模式（仅限交互式贴入、无文件路径的零散片段）**：完整输出润色后的文本。}
+{**文件模式（默认；章节/正文文件、批量与长篇去AI）**：候选稿经 `deslop_guard.py apply` 写回源文件，写明改了哪个文件，本节只回 ≤200 字代表性片段，不向父会话返回全文。**文本模式（仅限交互式贴入、无文件路径的零散片段）**：完整输出润色后的文本。}
 
 下一步：{一句话，如「要我接着处理下一章吗？」}
 技术备注：{可选；Fallback/Notice 原文、三轴取值、候选运行目录等，没有就省略本行}
@@ -567,4 +570,4 @@ node scripts/normalize-punctuation.js --pause-mode normalize <正文文件...>
 ## 语言、卫生与声线门禁补充索引
 
 - **中文正文语言与卫生 Gate**：第一关按 `references/language-gate-loop.md` 运行 `scripts/language_gate.js`（中英混杂或 HTML 标记必须退回修改至返回零，确需保留的其他外语须由用户单独确认后在 `.deslop-whitelist` 精确登记）；随后按 [正文文风卫生门](references/style-hygiene.md) 运行 `node scripts/check-style-hygiene.js --check --fail-on=blocking "{正文文件}"`（默认出版级，聊天体策略以 `设定/文风.md` 为准，逐字例外记入 `.style-hygiene-whitelist`）。
-- **对白、声音画像与近章结构 Gate**：重要对白按 `references/dialogue-craft-moderate.md` 与 `references/dialogue-scene-card.schema.json` 准备对白卡，语言门通过后跑 `scripts/dialogue_drift_gate.js`（参考 `references/dialogue-attribution-drift.md`，候选稿无章号时传 `--chapter N --project {项目根}`）；满五章可信样本按 [已接纳正文声音画像](references/accepted-voice-profile.md) 维护双向 advisory（画像过期阻断使用）；满三章长篇按 [近章结构指纹与语义冷读](references/cross-chapter-shape.md) 运行 `scripts/chapter_shape_gate.py` 回答五问（重排旧章须转修订治理）。
+- **对白、声音画像与近章结构 Gate**：重要对白按 `references/dialogue-craft-moderate.md` 与 `references/dialogue-scene-card.schema.json` 准备对白卡，对白漂移门 `scripts/dialogue_drift_gate.js` 的命令在「检测流程」和「确定性收尾」的命令块里（处理方法见 `references/dialogue-attribution-drift.md`）；满五章可信样本按 [已接纳正文声音画像](references/accepted-voice-profile.md) 维护双向 advisory（画像过期阻断使用）；满三章长篇按 [近章结构指纹与语义冷读](references/cross-chapter-shape.md) 运行 `scripts/chapter_shape_gate.py` 回答五问（重排旧章须转修订治理）。

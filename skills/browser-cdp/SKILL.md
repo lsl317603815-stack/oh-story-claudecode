@@ -75,6 +75,7 @@ CHROME_PID_COUNT=3
 | `--reset` | 启动前清空 `~/chrome-debug-profile`（登录失效时用） |
 | `--profile <name>` | 指定来源 profile（默认 `Default`，如 `"Profile 1"`）；显式传入即重建 |
 | `--dry-run` | 打印将执行的步骤，不执行 |
+| `--help` | 打印用法后退出；未知的 `--` 参数会报错中止，不进入启动流程 |
 
 退出码：`0` 成功 / `1` 通用错误 / `2` 用户拒绝（TTY）/ `3` 需同意但缺 `--yes`。
 

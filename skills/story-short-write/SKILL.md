@@ -344,6 +344,7 @@ node {skill 根}/scripts/check-delivery-contract.js --json --min-chars {下限} 
 
 - [ ] `node {skill 根}/scripts/language_gate.js {短篇目录}/正文.md` 首先返回零，未授权外语与 HTML 标记已清零
 - [ ] `node {skill 根}/scripts/check-style-hygiene.js --check --fail-on=blocking {短篇目录}/正文.md` 无 blocking，表情、颜文字、火星文和标点堆砌符合本篇策略
+- [ ] `node {skill 根}/scripts/dialogue_drift_gate.js --current {短篇目录}/正文.md` 返回零（只阻断明确的连续逐句报幕；预警进入语义审查）
 - [ ] `node {skill 根}/scripts/check-typos.js --check --fail-on=all {短篇目录}/正文.md` 已过一遍，命中的真错字已改
 - [ ] `node {skill 根}/scripts/check-delivery-contract.js --json --min-chars {下限} --max-chars {上限} --sections {节数} [--min-section-chars {逐节下限}] "{短篇目录}"` 返回 0：总字数在锁定范围内、节数与小节标记合规、段间无空行（参数与写前预检一致）
 - [ ] 每节完成其批准情节点或状态变化；没有为拉齐长度补冲突、对话、回忆或旁人反应

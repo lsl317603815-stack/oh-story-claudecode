@@ -103,7 +103,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 在进入 Phase 2 之前，先检测项目是否已部署 story-setup 基础设施：
 
 - 先读取 `.story-deployed` 并执行顶部 Spawn 版本提示。版本不一致只产生 Notice，**不得阻断下一步的当前运行时可用性检查**，也不得仅凭“旧版”字样拒绝实际可用的 agent。
-- 无论 `agents_version` 是否等于 40，都按当前运行时检查 Phase 2 长篇并行 agent：Claude `.claude/agents/chapter-extractor.md`、OpenCode `.opencode/agents/chapter-extractor.md`、TRAE Code `.trae/agents/chapter-extractor.md`、WorkBuddy 项目模式 `.codebuddy/agents/chapter-extractor.md`、Codex `.codex/agents/chapter-extractor.toml`。TRAE Code 只用内置 `Agent` 按 `.trae/agents/chapter-extractor.md` 的名称选择同名 Subagent，把 Stage 2 prompt 作为任务正文，不传 Claude 的 `subagent_type`；WorkBuddy 项目模式用 `Agent(subagent_type: "chapter-extractor", prompt: ...)`，plugin-only 模式只在当前 registry 真实返回 `oh-story:chapter-extractor` 时使用该精确值，否则降级串行。
+- 无论 `agents_version` 与本版是否一致，都按当前运行时检查 Phase 2 长篇并行 agent：Claude `.claude/agents/chapter-extractor.md`、OpenCode `.opencode/agents/chapter-extractor.md`、TRAE Code `.trae/agents/chapter-extractor.md`、WorkBuddy 项目模式 `.codebuddy/agents/chapter-extractor.md`、Codex `.codex/agents/chapter-extractor.toml`。TRAE Code 只用内置 `Agent` 按 `.trae/agents/chapter-extractor.md` 的名称选择同名 Subagent，把 Stage 2 prompt 作为任务正文，不传 Claude 的 `subagent_type`；WorkBuddy 项目模式用 `Agent(subagent_type: "chapter-extractor", prompt: ...)`，plugin-only 模式只在当前 registry 真实返回 `oh-story:chapter-extractor` 时使用该精确值，否则降级串行。
 - 当前运行时是 ZCode 时，`chapter-extractor` 由已启用的 oh-story 插件注册，项目里没有 `.zcode/agents/` 是预期状态，不要提示重复部署；插件角色缺失或调用失败时提示启用/更新 ZCode 插件，再以串行 solo/direct 进入分析并报告 fallback。多端 sentinel 的 `target_cli` 中仅并存 `zcode` 不得让 WorkBuddy 或其他运行时误降级。
 
 **当前运行时的 agent 定义/registry 实际不可用，且当前不是 ZCode 运行时时**，提示用户：部署标记缺失或版本无效/过期只附加顶部 Notice，不单独触发该降级提示。
@@ -162,94 +162,11 @@ story-short-analyze 的拆解管道（Stage 2-6）本身**无 Stage 1 停靠点*
 - 措辞示例：启动深度分析时声明「《{导入书名}》篇幅已确认为短篇（题材 {题材类型}，全文约 {N} 字），Step 2 直接按短篇继续，Step 4 按覆盖并归档处理，题材识别照跑，确保 Stage 2-6 全部产出」。
 - **兜底**：若运行环境仍抛出「此文字数 {N} 偏长，建议改用 `/story-long-analyze`」或灰区提问「介于短/长之间，按短篇还是长篇拆？」，一律按 Phase 1 已锁定的判定逐字回「按短篇继续」，**绝不把路由询问甩给用户**。
 
-### 输出目录
+### 产物与出口
 
-#### 长篇拆文库结构
+两条管道的阶段划分、分批读取、中断恢复和质量检查都以被调用 skill 的当前文档为准，本文件不复述；按上面的调用契约运行对应的 analyze skill，由它按自己的文档执行。产物落在 `拆文库/{导入书名}/`，Phase 3 用到的源路径见 [structure-mapping-long.md](references/structure-mapping-long.md)（长篇）或 [structure-mapping-short.md](references/structure-mapping-short.md)（短篇）的「映射总览」。
 
-长篇分析输出到 `拆文库/{导入书名}/`，与 story-long-analyze 拆解管道完全一致：
-
-```
-拆文库/{导入书名}/
-├── 原文/
-│   └── 原文.txt          # 扩展名随源文件；对话直接贴入的文本存为 原文.md
-├── 概要.md
-├── 章节/
-│   ├── 第1章_深度拆解.md
-│   ├── 第1章_摘要.md
-│   └── ...               # 每章同时有 第N章_深度拆解.md 和 第N章_摘要.md
-├── 快速预览.md
-├── 角色/
-│   ├── {角色名}.md
-│   └── 角色关系.md
-├── 剧情/
-│   ├── {剧情标题}.md
-│   ├── 故事线.md
-│   ├── 节奏.md          # 关键信息推进 / 情绪触动点 / 爆发节奏
-│   ├── 情绪模块.md      # 读者需求 / 情绪引擎 / 可复现模块
-│   └── 散落情节.md
-├── 设定/
-│   ├── 世界观/         # 背景设定.md / 力量体系.md / 地理.md / 金手指.md（子目录形态）
-│   └── 势力/           # {势力名}.md（每势力一文件）
-├── 拆文报告.md
-├── 文风.md          # Stage 6 文风：写作技法视图 + 原文范例锚点
-└── _progress.md
-```
-
-#### 短篇拆文库结构
-
-短篇分析输出到 `拆文库/{导入书名}/`，与 story-short-analyze 拆解管道一致：
-
-```
-拆文库/{导入书名}/
-├── 原文/
-│   └── 原文.txt          # 扩展名随源文件；对话直接贴入的文本存为 原文.md
-├── 拆文报告.md
-├── 情节节点.md
-├── 写作手法.md
-└── _meta.json           # 管道元数据 + 结构计数（下游 story-short-write 必读）
-```
-
-### 长篇完整管道（Stage 0-6）
-
-> 管道详细说明见 story-long-analyze（运行 `/story-long-analyze`），此处仅列概要。
-
-| 阶段 | 名称 | 输入 | 输出 | 完成标志 |
-|------|------|------|------|----------|
-| 0 | 概要提取 | 原始文本 | 概要.md + 章节索引 | 章节结构识别完成 |
-| 1 | 黄金三章 | 前 3 章原文 | 第1章_深度拆解.md / 第2章_深度拆解.md / 第3章_深度拆解.md → **停靠产出快速预览.md**（导入场景自动续跑，不停下询问） | 3 章拆解完成 |
-| 2 | 逐章摘要 | 分块章节文本 | 章节摘要.md（含情节点+角色+**关键信息与扩写技法**）。每章10-40情节点（密度150-200字/个，按字数动态调节）。角色过滤（龙套不提取、别名归类）。**并行 chapter-extractor agent 模式**（未部署 agent 时降级串行）。**计数验证：摘要数 == 章节数**。 | 所有章节处理完成 |
-| 3 | 聚合分析 | 全部章节摘要 | `剧情/*.md` + `剧情/README.md` + `剧情/故事线.md` + **`剧情/节奏.md` + `剧情/情绪模块.md`**。**故事框架识别**（前置）。**两步法剧情聚合**（先从摘要识别剧情大纲，再按大纲分配情节点）。**关键信息推进索引**、**情绪触动点与爆发节奏**、**读者需求 / 情绪引擎 / 可复现模块**。**角色合并**（跨章节去重+别名归一）。**角色分级**（主角/反派/核心配角/功能角色）。**散落情节兜底**（6步，含覆盖率验证）。**质量检查**（置信度>=0.85/覆盖率85%-95%/重叠率<=35%）。 | 质量检查通过 |
-| 4 | 设定+关系 | 阶段 3 合并后角色数据+情节点 | 设定/*.md + 角色/*.md。**两阶段角色模型**。**别名解析**（置信度≥0.85自动合并）。 | 设定和关系提取完成 |
-| 5 | 汇总报告 | 全部输出 | 拆文报告.md（含「读者需求 / 情绪引擎」「关键信息与扩写技法总览」「节奏与情绪触动点」「可复现模块」，并指向 `剧情/节奏.md` / `剧情/情绪模块.md`） | 报告生成完成 |
-| 6 | 文风 | 拆文报告.md + 章节/第1-3章_深度拆解.md + 章节/*_摘要.md + 原文/原文.txt | 文风.md（本书历史写法分析） | 文风落盘 `拆文库/{导入书名}/文风.md`，保留为导入分析，不复制到本书 `对标/` |
-
-### 短篇拆文管道
-
-> 管道详细说明见 story-short-analyze（运行 `/story-short-analyze`），此处仅列概要。
-
-短篇为单一全量管道（Stage 2-6 严格串行），产物落盘 `拆文库/{导入书名}/`：Stage 2 结构+情节节点 → Stage 3 情感线+爆点 → Stage 4 反转+写作手法 → Stage 5 人物+开头结尾 → Stage 6 综合评估，最终汇总为 `拆文报告.md`、`情节节点.md`、`写作手法.md`，另有 `_meta.json` 记管道元数据与结构计数。
-
-### 分块策略（长篇）
-
-沿用 story-long-analyze 的分块策略（Stage 2 使用 chapter-extractor agent 并行，其他阶段按以下策略分块）：
-
-| 规模 | 策略 | 块大小 |
-|------|------|--------|
-| <50 章 | 按阶段整体处理 | 无需分块 |
-| 50-100 章 | 按阶段整体处理 | 无需分块（可选智能分块） |
-| 100-500 章 | 按章节分块 | 5-8 章/块 |
-| >500 章 | 语义分块：按自然分界切分，无明确分界时按固定章节数均匀切分 | 50-200 章/块 |
-
-### 恢复机制
-
-- 中断时通过进度文件追踪进度
-- 新会话读取进度文件定位断点
-- 从断点所在块的起始章节恢复
-- 长篇进度文件格式沿用 story-long-analyze 拆解管道的进度段落约定，包含当前阶段、最后处理章节、已完成阶段列表、更新时间
-
-### 质量检查
-
-长篇阶段 3-4 完成前执行质量检查（置信度 >= 0.85，覆盖率 85%-95%，重叠率 <= 35%），由 story-long-analyze 拆解管道自带的质量检查负责。短篇质量检查见 story-short-analyze 各阶段的完成标志。
+**Phase 2 出口**：被调用管道报告全部阶段完成，并且长篇满足上面的「当前拆文契约」，短篇的 `_meta.json` 里 `stages_completed` 含 6 且 `拆文报告.md`、`情节节点.md`、`写作手法.md`、`原文/` 均非空。任一不满足就回到对应 Stage 修复或重跑，不进入 Phase 3。
 
 ---
 

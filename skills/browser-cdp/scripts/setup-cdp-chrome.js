@@ -12,6 +12,9 @@
 //   --reset                  清空 ~/chrome-debug-profile 后重新复制
 //   --profile <name>         使用指定 Chrome profile（默认: Default）
 //   --dry-run                打印将执行的操作，不实际执行
+//   --help, -h               打印用法后退出，不探测也不修改
+//
+// 未知的 -- 参数会报错并以退出码 1 中止，不进入启动流程。
 //
 // 说明：CDP 端口已在监听时默认直接复用现有 Chrome 并退出 0；但传了 --reset 或显式
 //       --profile 时不复用——这两个参数就是要重建 debug profile（登录态过期即走这条路），
@@ -64,6 +67,18 @@ function parseArgs(argv) {
       case "--yes": case "-y": flags.yes = true; break;
       case "--detect-only": flags.detectOnly = true; break;
       case "--reset": flags.reset = true; break;
+      case "--help": case "-h":
+        console.log([
+          "用法: node setup-cdp-chrome.js [port] [options]",
+          "  --detect-only     只探测当前状态（结构化输出），不做任何修改",
+          "  --yes, -y         确认结束现有 Chrome，跳过交互提示",
+          "  --reset           清空 ~/chrome-debug-profile 后重新复制",
+          "  --profile <name>  使用指定 Chrome profile（默认: Default）",
+          "  --dry-run         打印将执行的操作，不实际执行",
+          "  --help, -h        打印本用法后退出",
+          "退出码: 0 成功 / 1 通用错误 / 2 用户拒绝 / 3 需同意但缺 --yes",
+        ].join("\n"));
+        process.exit(0);
       case "--profile":
         profile = argv[++i];
         if (!profile) {
@@ -76,7 +91,8 @@ function parseArgs(argv) {
         if (/^\d+$/.test(a)) {
           port = parseInt(a, 10);
         } else if (a.startsWith("--")) {
-          console.error(`⚠️  未知参数: ${a}`);
+          console.error(`❌ 未知参数: ${a}（用 --help 查看可用参数）`);
+          process.exit(1);
         } else {
           console.error(`⚠️  忽略参数: ${a}`);
         }
