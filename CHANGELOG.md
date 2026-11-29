@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## v0.17.0（Dev 候选 · 2026-11-29）
+## v0.17.0（Dev 候选 · 2026-11-30）
 
 skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的指令。一次运行只读用得到的部分：只装一个宿主时 story-setup 的读入量降到原来的 22%–34%，story-long-write 主文件从 83KB 降到 25KB，常驻上下文的 skill 描述从 3822 字降到 2407 字。部署契约 `agents_version` 51 → 52、`setup_skill_version` 1.11.0 → 1.12.0，升级后在写作项目根重跑 `/story-setup` 并新开会话；书稿、设定和追踪不用迁移。使用项目内 `skills/` 副本的宿主（ZCode、TRAE、WorkBuddy 项目模式、OpenClaw、Reasonix、generic）必须重新部署才能拿到这些修改。
 
@@ -16,7 +16,7 @@ skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的�
 
 ### 修复
 
-- **story-import**：删掉自带的那份拆文管道概要（已与拆文 skill 相反，例如「>500 章按 50–200 章一块读」），只保留调用契约并补上 Phase 2 出口条件。
+- **story-import**：删掉自带的那份拆文管道概要（已与拆文 skill 相反，例如「>500 章按 50–200 章一块读」），只保留调用契约并补上 Phase 2 出口条件；超过 200 章的作品也跑完整条拆解管道，不再「首期只深拆前 50 章」。
 - **story-deslop**：不再要求给对话加「嗯、哦」等口语填充；`init` 按三轴取值传参；候选稿改完后先 `diff`、过保真与残留味两道审计、`check` 通过再 `apply`；整句删除只在改写范围允许时做；对白漂移门进入检测与收尾的命令块。
 - **story-review**：文字审查不再按「同一身体部位超 5 次」报问题，有功能的破折号和省略号不报；题材契约发现用可选字段 `finding_type` 并统一 S1–S4；严重度以脚本实际输出为准；子代理 prompt 自包含。
 - **story-short-write**：精修清单、去味清单和格式规范里与正文规则相反的标点、对白标签、身体细节、比喻上限条目已对齐。
@@ -29,6 +29,7 @@ skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的�
 
 - 检查脚本随文档拆分改读对应文件，断言没有删除或放宽；`check-story-setup-deployment.sh`、`check-codex-adapter.sh`、`check-zcode-adapter.sh`、`check-trae-runtime-routing.sh`、`check-current-skill-contracts.py` 会同时读 SKILL.md 与它指向的 `agent-hosts.md`。
 - `check-release-contract-bumps.py` 把 `deploy-*.md` 等部署文档计入 `setup_skill_version` 轴。
+- `RELEASING.md` 的推送与回读命令改用 `origin`（远端早已从 `fork` 改名）。
 - `generate-antigravity-agents.mjs` 必须带 `--dest`。原来不带时会写进 skill 包自己的 `references/antigravity/agents/`，让从该检出打的包变脏；部署文档里的命令一直带着 `--dest`，不受影响。
 
 ## v0.16.0（Dev 候选 · 2026-11-23）

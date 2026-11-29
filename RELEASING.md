@@ -80,7 +80,7 @@ https://github.com/lsl317603815-stack/oh-story-claudecode/releases/latest/downlo
 
 ## `main` 与 GitHub Actions 发布
 
-1. 本地 dev 包通过后，把同一发版候选提交合入 `main`，并 **`git push fork main`** 推到发行仓库 `lsl317603815-stack/oh-story-claudecode`。不要用裸 `git push`（本工作副本的 `main` 跟踪的是无写权限的外部仓库），也不要从功能分支或任意 SHA 发布。推完用 `git ls-remote fork refs/heads/main` 回读确认等于要发的 SHA。
+1. 本地 dev 包通过后，把同一发版候选提交合入 `main`，并 **`git push origin main`** 推到发行仓库 `lsl317603815-stack/oh-story-claudecode`（`origin`；`upstream` 是原仓库 zenstory-ai，不可推送）。写明远端和分支，不要用裸 `git push`，也不要从功能分支或任意 SHA 发布。推完用 `git ls-remote origin refs/heads/main` 回读确认等于要发的 SHA。
 2. 在 Actions 中等待 `.github/workflows/package-dev.yml`（显示名 **Dev package**）、`.github/workflows/cross-platform.yml`（显示名 **Cross-platform smoke test**）和 `.github/workflows/cli-compat.yml`（显示名 **Agent CLI compatibility**）都对该 `main` 精确 commit 变绿。发布期间如果 `main` 又前进，必须对新 HEAD 重新等待三份证据。
 3. 在 GitHub 仓库 **Settings → General → Releases** 开启官方 [**Immutable releases**](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)，并在 dispatch 前从设置页或管理 API 回读确认。默认 `GITHUB_TOKEN` 没有 Administration (read) 权限，release workflow 无法可靠查询该开关，所以这是人工强制前置，不是 workflow 自动 gate。
 4. 打开 `.github/workflows/release.yml`（显示名 **Release package**），从 **`main`** 手动运行 `workflow_dispatch`：
@@ -108,7 +108,7 @@ gh release download v0.11.1 --repo lsl317603815-stack/oh-story-claudecode --dir 
 (cd "$VERIFY_DIR" && shasum -a 256 -c SHA256SUMS)
 cmp "$VERIFY_DIR/oh-story-release.zip" "$VERIFY_DIR/oh-story-0.11.1.zip"
 python3 -m json.tool "$VERIFY_DIR/oh-story-0.11.1.manifest.json" >/dev/null
-git fetch fork --tags
+git fetch origin --tags
 test "$(git cat-file -t v0.11.1)" = tag
 gh release view v0.11.1 --repo lsl317603815-stack/oh-story-claudecode --json isDraft,tagName,targetCommitish
 ```
