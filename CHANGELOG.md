@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.18.0（Dev 候选 · 2026-11-30）
+
+同步原仓库 zenstory-ai/oh-story-claudecode v0.12.0–v0.13.0 与其后的 #576，以本线为底、只收修复。部署契约不变（`agents_version` 52、`setup_skill_version` 1.12.0），升级 skill 包即可，不用重跑 `/story-setup`。
+
+### 新增
+
+- **工作台**：刷新后回到当前文稿和上次读到的位置（手机返回目录前也会记下）；按章号跳到下一份正文或细纲，读到末章后不缓存目录，期间新写的章节不刷新也能看到；目录与正文之间的分隔线可以拖动，比例会记住。（上游 #576）
+- **story-review**：新增女频长篇 rubric `rubrics/female.md`（CP 张力与去油、男主不夺女主决定权、女主主体性与反雌竞、甜虐底线、中后期托底、关键物件断章）。晋江长篇在通用 rubric 上叠加它，`设定/题材定位.md` 标明女频的番茄/七猫长篇在平台 rubric 上叠加它。（上游 #570）
+
+### 修复
+
+- **长篇扫榜**：七猫热度值后面跟着图标字体字符时也能识别，出版与非网文书籍自动剔除并注明剔除数量；晋江只从 `novelid` 链接取榜单行，顶部筛选栏文字不再混入；刺猬猫遇到未知 `--type` 报错，空榜或失败的榜单会计数报告，不再静默跳过。（上游 #568、#572、#574）
+- **短篇扫榜**：点众缺作者时用「佚名」占位，聚合不再把题材错认成作者，简介去掉多余空白，新增 `--help` 并拒绝未知 `--channel`；黑岩改用简体接口语言并统一标签格式。（上游 #572、#574）
+
+### 没有收的上游改动
+
+- 长短篇写作改为 4 份 `flow-*.md` 流程手册，22 + 14 份五段式题材包替换现有题材卡，7 个 agent 模板重写，以及它们依赖的 Node.js 运行时（`storyctl.js`、`build_writer_prompt.js`、`tracking_commit.js` 等）。
+- `check-ai-patterns.js` 新增的 6 条规则（感叹号密度、戏剧套词、无功能摆设、言情套词、短篇塑料反应、碎段）。在本线 152 章已接纳正文上试跑：全部只出 advisory、不会拦下任何一章，其中 37 处命中集中在感叹号密度（24）、戏剧套词（8）和无功能摆设（5）；本线检测器结构已分叉，暂不移植。
+- `normalize-punctuation.js` 的数字区间修复：本线 `--pause-mode normalize` 已把引号内外的 `10--20` 改成「到」。Hook 把 `设定/全书梗概.md` 列入非角色卡白名单：本线不生成这个文件。`sync-opencode.py` 改写 OpenCode agent 里的 `Agent(subagent_type: …)` 说明：只影响每个 agent 的一行描述，等下次部署契约升级时一起做。区间细纲 `细纲_第A-B章` 与 `check-outline-copy.js --json`：本线流程不产出区间细纲。
+
 ## v0.17.0（Dev 候选 · 2026-11-30）
 
 skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的指令。一次运行只读用得到的部分：只装一个宿主时 story-setup 的读入量降到原来的 22%–34%，story-long-write 主文件从 83KB 降到 25KB，常驻上下文的 skill 描述从 3822 字降到 2407 字。部署契约 `agents_version` 51 → 52、`setup_skill_version` 1.11.0 → 1.12.0，升级后在写作项目根重跑 `/story-setup` 并新开会话；书稿、设定和追踪不用迁移。使用项目内 `skills/` 副本的宿主（ZCode、TRAE、WorkBuddy 项目模式、OpenClaw、Reasonix、generic）必须重新部署才能拿到这些修改。

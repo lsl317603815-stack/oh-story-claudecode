@@ -16,7 +16,7 @@ https://github.com/lsl317603815-stack/oh-story-claudecode/releases/latest/downlo
 
 | 版本轴 | 当前权威 | 用途 | 何时变更 |
 |---|---|---|---|
-| 产品 SemVer | `skills/story/VERSION`，当前 `0.17.0` | GitHub Release、安装包和各 plugin manifest 的公开版本 | 每次正式发版；用 `scripts/manage-version.py` 同步所有公开版本面 |
+| 产品 SemVer | `skills/story/VERSION`，当前 `0.18.0` | GitHub Release、安装包和各 plugin manifest 的公开版本 | 每次正式发版；用 `scripts/manage-version.py` 同步所有公开版本面 |
 | `setup_skill_version` | `scripts/current-contract.json`，当前 `1.12.0` | `story-setup` 部署流程/哨兵协议的版本 | 只在该部署协议本身需要新版识别时改 |
 | `agents_version` | `scripts/current-contract.json`，当前 `52` | 已部署 hooks / agents / rules / references 是否过期的唯一运行时权威 | 只在部署包行为变更、需要用户重跑 `story-setup` 时改 |
 
@@ -30,28 +30,28 @@ https://github.com/lsl317603815-stack/oh-story-claudecode/releases/latest/downlo
 - MAJOR：进入稳定主版后的破坏性改动。
 - dev 包由构建器在内存中派生 `X.Y.Z-dev.<UTC>+g<SHA>`，不回写源树，也不占用公开版本号。
 
-`v0.16.0` 及更早版本已经是历史发布身份，不得移动、重打或用新资产覆盖。本手册当前对应 **`v0.17.0`** 候选；后续版本继续按上述 SemVer 规则递增。
+`v0.17.0` 及更早版本已经是历史发布身份，不得移动、重打或用新资产覆盖。本手册当前对应 **`v0.18.0`** 候选；后续版本继续按上述 SemVer 规则递增。
 
 ## 发版前准备
 
 1. 从当前 `main` 准备发版候选提交，确保工作树干净。下一版执行：
 
    ```bash
-   python3 scripts/manage-version.py set 0.17.0
+   python3 scripts/manage-version.py set 0.18.0
    ```
 
    该命令只同步六个公开产品版本面（含 `.codebuddy-plugin/plugin.json`），不改 `setup_skill_version` 或 `agents_version`。
 
-2. 在 `CHANGELOG.md` 新增顶层 `v0.17.0` 条目，并检查版本一致性：
+2. 在 `CHANGELOG.md` 新增顶层 `v0.18.0` 条目，并检查版本一致性：
 
    ```bash
    python3 scripts/manage-version.py check --require-changelog
    ```
 
-   当前 `v0.17.0` 候选是 MINOR 版：skill 文档按宿主和阶段拆分（story-setup 十份宿主部署文件、story-long-write 单章流程下沉、共享宿主派发说明、缩短 skill 描述），并修掉一批互相矛盾或过期的指令。部署契约 `setup_skill_version` 1.12.0 / `agents_version` 52。
+   当前 `v0.18.0` 候选是 MINOR 版：同步原仓库 zenstory-ai v0.12.0–v0.13.0 与 #576，只收修复——工作台恢复阅读位置、按章导航与可拖动分栏，五个平台的扫榜解析修复，审查新增女频长篇 rubric。部署契约不变（`setup_skill_version` 1.12.0 / `agents_version` 52），升级后不用重跑 `/story-setup`。
 
    ```bash
-   python3 scripts/check-release-contract-bumps.py --base-tag v0.16.0
+   python3 scripts/check-release-contract-bumps.py --base-tag v0.17.0
    ```
 
 3. 提交发版候选改动后，在还未 push 的该精确 commit 上构建 dev 包：
