@@ -2,12 +2,23 @@
 
 ## 当前版本
 
-- `setup_skill_version: 1.11.0`
-- `agents_version: 51`
+- `setup_skill_version: 1.12.0`
+- `agents_version: 52`
 
 > **v0.11.0 合流契约：** 本线 v0.10.x（`agents_version` 至 31）与上游 v0.9.0（`agents_version` 至 39）在此合流。两条线各自用过 v30 / v31，同号不同物（见下方「版本变更」），所以合流版直接取 `40`，高于两条线的全部旧值：任一条线部署过的项目都会被判为待更新并重新部署，不会被误当成「项目比本地 story-setup 新」而拦下。
 
-`.story-deployed` 缺失任一字段，或 `agents_version` 缺失 / 非整数 / 小于 `51`，都视为待更新部署。直接重新运行 `/story-setup`（Codex / ZCode 用 `$story-setup`，TRAE / WorkBuddy 项目模式用 `/story-setup`，WorkBuddy plugin-only 用 `/oh-story:story-setup`）；不在运行时逐级兼容历史模板。如项目 `agents_version` 大于 `50`，说明本地 story-setup 比项目旧：先更新 oh-story-claudecode，不得用 v39 之前的版本降级覆盖。历史版本改动见仓库根目录 `CHANGELOG.md`。
+`.story-deployed` 缺失任一字段，或 `agents_version` 缺失 / 非整数 / 小于 `52`，都视为待更新部署。直接重新运行 `/story-setup`（Codex / ZCode 用 `$story-setup`，TRAE / WorkBuddy 项目模式用 `/story-setup`，WorkBuddy plugin-only 用 `/oh-story:story-setup`）；不在运行时逐级兼容历史模板。如项目 `agents_version` 大于 `50`，说明本地 story-setup 比项目旧：先更新 oh-story-claudecode，不得用 v39 之前的版本降级覆盖。历史版本改动见仓库根目录 `CHANGELOG.md`。
+
+## v52（skill 文档按宿主和阶段拆分、宿主派发说明共享、缺陷修复）
+
+- `agents_version` 51 → 52、`setup_skill_version` 1.11.0 → 1.12.0：
+  1. story-setup 按宿主拆成 `references/deploy-<宿主>.md`，一次部署只读选中宿主的那份；Claude Code 的步骤有了与其他宿主同构的条件；部署标记只为本次成功部署的宿主写入，验证仍失败的宿主会从标记里移除。
+  2. Claude Code 的 `agent-references/` 改为整目录递归复制，补上此前漏掉的 `genre-prose-cards/` 与对白卡 schema。
+  3. 各写作、审查、拆文 skill 的宿主派发说明集中到 `references/agent-hosts.md`；story-long-write 的单章流程与项目文件说明下沉到 `workflow-chapter.md`、`project-files.md`；story-short-write、story-review、story-deslop 文末追加的门禁并回各自阶段。
+  4. story-explore、story-research、story-release-package 以本地流程为主路径；story-deslop 不再往对话里补口语填充，候选稿写回步骤写明；story-review 不再按身体部位出现次数报问题。
+- 使用项目内 `skills/` 副本的宿主（ZCode、TRAE、WorkBuddy 项目模式、OpenClaw、Reasonix、generic）必须重新部署才能拿到上述修改。
+
+升级动作：先把本机安装的 oh-story skill 包更新到含本项的版本，再在项目里重新运行 `/story-setup` 并新开会话。
 
 ## v51（吸收上游 zenstory-ai v0.10.2–v0.11.0 的修复与校准）
 
@@ -279,7 +290,7 @@ canonical 中文主包由 18 个扩为 20 个 Skill：上游的 `story-explore`�
 ## 升级步骤
 
 1. 在项目根目录重新运行 story-setup。
-2. 确认 `.story-deployed` 写入 `agents_version: 51` 与 `setup_skill_version: 1.11.0`。
+2. 确认 `.story-deployed` 写入 `agents_version: 52` 与 `setup_skill_version: 1.12.0`。
 3. 确认目标 CLI 的 agents、hooks/rules 和 reference bundle 都通过安装验证。
 4. 新开会话，使 custom agents 与 hooks 按当前文件重新注册。
 5. **长篇在写项目必做**：检查每本书的 `追踪/_tracking-state.json` 是否存在。不存在就是旧追踪结构，按下方「追踪模型迁移」重建，否则写下一章会被拦。存在的，在两章之间运行一次 `tracking_commit.py render --project {书}`，让派生视图按当前版本重建。

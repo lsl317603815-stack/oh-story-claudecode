@@ -4,7 +4,7 @@
 
 ## 版本提示（不阻断派发）
 
-Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 51` 不一致时（标记缺失、字段缺失/非整数、小于或大于 51）**照常按文件存在性检查并 spawn**，同时报告 `Notice: agents bundle 版本不匹配（项目 {N}，本版 51）` 并提示重新运行 `/story-setup` 后新开会话；大于 51 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，报告 `Fallback: ... -> solo`。
+Spawn 版本提示（不阻断 spawn）：先读取项目根 `.story-deployed` 的 `agents_version`。与本版 `agents_version: 52` 不一致时（标记缺失、字段缺失/非整数、小于或大于 52）**照常按文件存在性检查并 spawn**，同时报告 `Notice: agents bundle 版本不匹配（项目 {N}，本版 52）` 并提示重新运行 `/story-setup` 后新开会话；大于 52 时额外提示先更新 oh-story-claudecode，不要用本地旧版 setup 降级覆盖。只有 agent 文件缺失、或运行时不暴露 custom agent 时才降级 solo/direct，报告 `Fallback: ... -> solo`。
 
 所在 skill 规定了「技术备注：」行的，Notice 和 Fallback 原文只写进那一行，另用一句白话告诉作者「助手是旧版（或比本工具包新），运行 `/story-setup` 后新开会话」。
 

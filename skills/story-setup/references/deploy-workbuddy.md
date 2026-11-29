@@ -84,7 +84,7 @@ CodeBuddy 把根 `CODEBUDDY.md` 与 `.codebuddy/CODEBUDDY.md` 作为项目 memor
 - 新会话里用 `/agents` 或当前 registry 确认 10 张物理卡全部可见，再分别实调一个通用 Agent、`story-data-fetcher` 和 pooled runner 的一个逻辑角色；三者都成功后才允许报告多 Agent 模式生效。设置页显示「全部开启」不是 Task registry 证据。子 Agent 不递归 spawn
 - `.codebuddy/rules/` 和唯一生效的 memory 文件里管理块各恰好一份；项目原有 `AGENTS.md` 内容仍被直接读取或通过 `@AGENTS.md` / `@../AGENTS.md` 导入；模板条件占位残留数为 0；根与 `.codebuddy/` 两份 CODEBUDDY 同时存在时报告冲突，由用户定优先级
 - `.codebuddy/settings.json` 保留用户字段，注册数符合「Hook 注册源」：plugin 未启用时当前 4 个 oh-story Hook 注册各恰好一次，事件只有 `SessionStart` / `PreToolUse` / `PostToolUse`；plugin 已启用时项目注册为零。helper 跑两次字节幂等
-- 用 fixture 调用 SessionStart（含 agents_version 49/50/51）、PreToolUse deny/allow/commit、PostToolUse：healthy no-op 的 stdout 为空，所有输出都有 `continue: true`，拒绝与提醒字段符合 CodeBuddy schema，路径逃逸绕不过项目根
+- 用 fixture 调用 SessionStart（含低于、等于、高于当前 agents_version 三种）、PreToolUse deny/allow/commit、PostToolUse：healthy no-op 的 stdout 为空，所有输出都有 `continue: true`，拒绝与提醒字段符合 CodeBuddy schema，路径逃逸绕不过项目根
 - plugin manifest 没有与 Skills 同名的 `commands` 字段，所有自定义路径以 `./` 开头；本机能找到 WorkBuddy 内嵌或独立的 `codebuddy` 时，在 manifest 所在的包根运行真实的 `codebuddy plugin validate .`，命令不可用时这一项记为未执行
 - 用户其他 `.codebuddy` 资产仍在
 

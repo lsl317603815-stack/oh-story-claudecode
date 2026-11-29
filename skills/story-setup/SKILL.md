@@ -1,6 +1,6 @@
 ---
 name: story-setup
-version: 1.11.0
+version: 1.12.0
 description: "网文写作工具集的项目部署：为 Claude Code、Codex、OpenCode 等十种宿主部署 skills、agents、hooks 和项目指令，也负责升级已部署项目和增减宿主。触发方式：/story-setup、$story-setup、「准备写书」「搭一下写作环境」「升级写作助手」。"
 metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-claudecode"}}
 ---
@@ -22,9 +22,9 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 
 1. 检查当前目录是否已部署过：读项目根的**部署标记** `.story-deployed`（部署完成时写入的 YAML `key: value` 文件，字段见 Phase 2 Step 5）。
    - 不存在 → 全新安装
-   - `agents_version` 缺失、非整数或小于 `51` → 标记为待更新，继续执行当前部署
-   - `agents_version: 51` → 使用 AskUserQuestion 确认是否重新部署；提示里写明重新部署只用**当前本地 skill 包**刷新项目文件，要拿 skill 本身的新版本得先重装 skill 包（上面自检修复指令里的 `npx skills add` 命令），再回来重跑
-   - `agents_version` 大于 `51` → 当前 story-setup 比项目部署旧；停止以避免降级覆盖，提示先更新 oh-story-claudecode，不写任何部署文件
+   - `agents_version` 缺失、非整数或小于 `52` → 标记为待更新，继续执行当前部署
+   - `agents_version: 52` → 使用 AskUserQuestion 确认是否重新部署；提示里写明重新部署只用**当前本地 skill 包**刷新项目文件，要拿 skill 本身的新版本得先重装 skill 包（上面自检修复指令里的 `npx skills add` 命令），再回来重跑
+   - `agents_version` 大于 `52` → 当前 story-setup 比项目部署旧；停止以避免降级覆盖，提示先更新 oh-story-claudecode，不写任何部署文件
    - 同时读 `target_cli` 字段，把原值记为 `previous_targets`（没有标记或字段为空时为空）。**已部署项目以部署标记里的值为准**：非空时（逗号分隔的多端组合原样保留）跳过下面第 4–5 步的环境探测与选择，直接按这些端重新部署。只有字段缺失或为空，才回落到探测。用户明确要求增删目标端时，用 AskUserQuestion 在现有值基础上改，改完的值就是本次的 `target_cli`
 2. 检查是否有书名目录（包含 `追踪/` 子目录的目录，或用户自定义结构）
    - 有 → 识别为长篇项目，显示当前项目信息
@@ -129,8 +129,8 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 - 写入以下字段（YAML `key: value` 格式，hook 用 `references/templates/hooks/lib/sentinel.sh` 读取）：
   ```
   deployed_at: <date -u +"%Y-%m-%dT%H:%M:%SZ">
-  agents_version: 51
-  setup_skill_version: 1.11.0
+  agents_version: 52
+  setup_skill_version: 1.12.0
   target_cli: claude-code（或 opencode、codex、antigravity、zcode、trae、workbuddy、openclaw、reasonix、generic，或其任意组合）
   resolver_strategy: project-local-skill-reference
   references_dir: 各宿主的取值见其 deploy 文件的「部署标记」步骤；多端用逗号分隔
