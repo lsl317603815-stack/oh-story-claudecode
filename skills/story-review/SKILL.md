@@ -107,7 +107,7 @@ metadata: {"openclaw":{"source":"https://github.com/lsl317603815-stack/oh-story-
 | 文风卫生门与本书选项 | `story-review/references/style-hygiene.md` |
 | AI 句式规则表（`surface_rules`）与候选语义模式（`patterns`） | `story-review/references/pattern-contracts.json` |
 | AI句式章级阈值缺省表（书目录 `.deslop-thresholds.json` 优先） | `story-review/references/deslop-thresholds.default.json` |
-| 平台 rubric | `story-review/references/rubrics/{fanqie,qidian,zhihu}.md` |
+| 平台 rubric | `story-review/references/rubrics/{fanqie,qidian,zhihu}.md`；女频叠加 `story-review/references/rubrics/female.md` |
 | 追踪事务字段与命令 | `story-review/references/tracking-transaction.md` |
 
 ### 内置审查基准包（路径不可读时必用）
@@ -145,6 +145,7 @@ AI 味 / 禁用词 fallback 速查：
 - 番茄：强开局、清晰冲突、高频可见反馈、低理解门槛；强反转/爆点按结构节点错落，不把“章章硬悬念”当统一门槛。
 - 起点：设定自洽、升级路径、长线期待、世界观承载力。
 - 知乎盐言：短篇钩子、反转密度、情绪兑现、信息差推进。
+- 女频长篇 / 晋江（叠加）：CP 推拉有层次且不油腻，男主不替女主做决定，女主靠能力破局、不搞雌竞，真出轨不洗白、不用下药强绑凑 CP，中后期有感情线以外的托底。
 
 ### 跨批审查落盘契约（所有模式）
 
@@ -176,6 +177,7 @@ AI 味 / 禁用词 fallback 速查：
    - 其次读取项目文档里的 `目标平台` / `平台` 字段，例如 `设定/题材定位.md`、`大纲/`、`拆文报告` 等。
    - 禁止把 `.active-book` 当作平台来源：它只表示当前书名/目录名，不代表目标平台。
    - 番茄小说 / 起点 / 知乎盐言 → 优先读取 `story-review/references/rubrics/{fanqie,qidian,zhihu}.md` 中对应的一份；不可读时使用内置的对应平台 fallback 摘要。
+   - 晋江长篇，或 `设定/题材定位.md` 标明女频的长篇 → 在平台 rubric 之外叠加 `story-review/references/rubrics/female.md`。晋江没有单独的平台 rubric，按下一条读通用 rubric 后再叠加。female.md 不可读时使用内置的女频 fallback 摘要。
    - 未识别平台 → 优先读取 `story-review/references/quality-rubric.md`；不可读时使用内置通用网文内容 rubric，技术备注行写 `Rubric: generic web-fiction` 与 `Rubric Source: file | embedded fallback`。
 5. **形成审查基准包摘要**：把已加载的文件内容或内置 fallback 摘要压缩为 5-12 条审查标准，后续 solo 和子 Agent 都必须使用这份摘要。摘要必须保留一条句长标准：叙述默认是逗号长句，碎句和电报体与 AI 腔同级处理，不因「短」放行；中文正文范围还必须保留一条 `language=zh` 语言契约，不能在压缩 rubric 时删掉。
 6. **确定性预检（只报告，不修改文件）**：审查范围包含本地正文文件时，对每个正文文件依次运行下面六条。正文文件传绝对路径；`language_gate.js` 和 `dialogue_drift_gate.js` 一次只收一个文件。
