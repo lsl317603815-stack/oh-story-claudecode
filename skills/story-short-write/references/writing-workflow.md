@@ -50,13 +50,6 @@
    - 贯穿道具三次出现完整？（第 1 次出现在铺垫段，第 2 次出现在反转段，第 3 次出现在结尾段）
    - 铺垫节号与揭穿节号的间距 ≥ 3 节（间距太短铺垫无效）
 
-### 写作前加载（按需，同时 ≤ 3 个）
-
-- 必读：`short-format.md`（正文格式）+ `short-craft.md`（通用底座）
-- 必读：`short-deslop.md`（写作时自检 AI 腔）
-- 按题材加载 1 个：`genre-styles/{题材}.md`（核心 10 题材）或 `genre-writing-formulas.md`（冷门题材速查表）
-- 按需加载：`villain-and-reveal.md` / `emotional-methods.md`
-
 ### 工作目录结构
 
 工作目录结构见 [Phase 2：构思核心框架](../SKILL.md#phase-2构思核心框架)。设定.md 内容构成：核心框架 + 人设 + 反转铺垫 + 贯穿道具（含三次出现追踪表）+ 反派设计 + 对标摘要。小节大纲.md 每节 1 行，格式以 [设计任务（框架确定后执行）](../SKILL.md#设计任务框架确定后执行) 第 4 步为准。
@@ -64,7 +57,7 @@
 ### 操作原则
 
 - 正文直接写入文件，不要只输出在对话里
-- 精修时读取文件再改写，修改记录直接体现在设定.md的贯穿道具追踪中
+- 精修改的是候选稿，流程见 [Phase 4：精修打磨](../SKILL.md#phase-4精修打磨)；贯穿道具有改动时同步更新设定.md的追踪表
 - 设定.md 维护贯穿道具追踪表：
   `| 物件 | 第1次出现(节号/含义) | 第2次出现(节号/含义) | 第3次出现(节号/含义) |`
 
@@ -125,11 +118,6 @@
 - [ ] 结尾是否有余韵？
 - [ ] 读者会不会想转发？
 ```
-
-### 标点确定性收尾
-
-精修后对 `正文.md` 先运行 `node scripts/language_gate.js 正文.md`，通过后运行 `node scripts/check-style-hygiene.js --check --fail-on=blocking 正文.md`，再运行 `node scripts/check-ai-patterns.js --check --fail-on=blocking 正文.md`。blocking 先改正文并从语言门复扫；advisory 只作读感提示，确属问题才改，功能性写法标 `[需复核]`。
-再运行 `node scripts/normalize-punctuation.js 正文.md` 做确定性格式收尾；默认保留停顿标点与引号风格，只清理 Markdown 分隔线等格式问题。只有项目/平台明确禁用时才加 `--pause-mode normalize`；盐言「」不受影响。
 
 ### 删减原则
 
