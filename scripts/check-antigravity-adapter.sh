@@ -139,6 +139,13 @@ if node "$GENERATOR" --source "$TMP_DIR/empty-source" --dest "$TMP_DIR/safe-dest
 fi
 assert_file "$TMP_DIR/safe-dest/sentinel.md"
 
+# 不带 --dest 必须失败，且不能往 skill 包自己的 references/ 里写文件。
+if node "$GENERATOR" >/dev/null 2>&1; then
+  fail "generator must require --dest"
+fi
+[ ! -e skills/story-setup/references/antigravity/agents ] \
+  || fail "generator wrote agents into the skill package (skills/story-setup/references/antigravity/agents)"
+
 python3 scripts/test-antigravity-hook-merge.py
 python3 scripts/test-antigravity-skills-deploy.py
 node scripts/test-antigravity-hooks.mjs

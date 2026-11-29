@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url"
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_SOURCE = path.resolve(SCRIPT_DIR, "../references/templates/agents")
-const DEFAULT_DEST = path.resolve(SCRIPT_DIR, "../references/antigravity/agents")
 
 const TOOL_MAP = new Map([
   ["Read", ["view_file"]],
@@ -31,7 +30,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const result = { source: DEFAULT_SOURCE, dest: DEFAULT_DEST }
+  const result = { source: DEFAULT_SOURCE, dest: null }
   for (let index = 0; index < argv.length; index++) {
     const token = argv[index]
     if (token === "--source" || token === "--dest") {
@@ -42,6 +41,8 @@ function parseArgs(argv) {
       fail(`unknown argument: ${token}`)
     }
   }
+  // No default: a bare run used to write into this skill's own references/.
+  if (!result.dest) fail("--dest is required (the project's .agents/agents directory)")
   return result
 }
 

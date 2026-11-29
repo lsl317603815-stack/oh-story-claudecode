@@ -29,6 +29,7 @@ skill 文档按宿主和阶段拆分，并修掉一批互相矛盾或过期的�
 
 - 检查脚本随文档拆分改读对应文件，断言没有删除或放宽；`check-story-setup-deployment.sh`、`check-codex-adapter.sh`、`check-zcode-adapter.sh`、`check-trae-runtime-routing.sh`、`check-current-skill-contracts.py` 会同时读 SKILL.md 与它指向的 `agent-hosts.md`。
 - `check-release-contract-bumps.py` 把 `deploy-*.md` 等部署文档计入 `setup_skill_version` 轴。
+- `generate-antigravity-agents.mjs` 必须带 `--dest`。原来不带时会写进 skill 包自己的 `references/antigravity/agents/`，让从该检出打的包变脏；部署文档里的命令一直带着 `--dest`，不受影响。
 
 ## v0.16.0（Dev 候选 · 2026-11-23）
 
